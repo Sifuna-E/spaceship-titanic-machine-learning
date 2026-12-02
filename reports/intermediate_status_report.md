@@ -12,9 +12,9 @@ This project is about building a binary classifier that predicts if a passenger 
 
 ## 2. Data overview and audit
 
-The labeled training data contain 8,693 rows and 14 columns; the unlabeled test data contain 4,277 rows and 13 columns. The target is nearly balanced: 4,315 `False` (49.64%) and 4,378 `True` (50.36%). There are no duplicate training rows or duplicate passenger IDs.
+The labelled training data has 8,693 rows and 14 columns; the unlabelled test data has 4,277 rows and 13 columns. The target is almost balanced with 4,315 `False` (49.64%) and 4,378 `True` (50.36%) No duplicate training rows. No duplicate passenger IDs.
 
-Missingness occurs in 12 training predictors (179–217 missing values per field; maximum 2.50%) and in the corresponding test predictors (80–106 missing values; maximum 2.48%). No target values are missing. The complete train/test missingness audit and variable definitions are in `reports/data_dictionary.md`.
+Missingness exists in 12 training predictors (179 to 217 missing values per field; maximum 2.50%) and in the corresponding test predictors (80 to 106 missing values; maximum 2.48%). No target values missing. Complete train/test missingness audit and variable definitions in `reports/data_dictionary.md`.
 
 ## 3. EDA and anomaly decisions
 
