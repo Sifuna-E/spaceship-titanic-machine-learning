@@ -8,7 +8,7 @@
 
 ## 1. Objective and approval
 
-The project develops a binary classifier to predict whether a passenger was transported to another dimension. The Kaggle metric is accuracy. The team reports that the instructor approved use of this competition despite its “Getting Started” category. The written approval should be retained and checked against the course restriction before final assessment.
+This project is about building a binary classifier that predicts if a passenger was transported to another dimension. Kaggle metric is accuracy. The team says the instructor allowed use of this competition, although it is in the “Getting Started” category. The written approval should be kept on file and verified against the course restriction before final assessment.
 
 ## 2. Data overview and audit
 
