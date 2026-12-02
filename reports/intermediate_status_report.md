@@ -18,11 +18,11 @@ Missingness exists in 12 training predictors (179 to 217 missing values per fiel
 
 ## 3. EDA and anomaly decisions
 
-The EDA includes target distribution, numeric distributions, categorical distributions and selected target relationships. The four figures are committed under `reports/figures/`.
+The EDA includes the target distribution, numeric distributions, categorical distributions, and selected target relationships. The four figures are committed under `reports/figures/`.
 
-Explicit training-data integrity checks found: 0 duplicate rows; 0 duplicate passenger IDs; 0 malformed passenger IDs; 0 malformed non-missing cabin strings; 0 negative ages; 0 ages above 100; and 0 negative spending cells. There are 3,653 rows with zero total recorded spending and 0 rows with all five spending fields missing. Zero spending is retained as a valid behaviour, not treated as an error.
+Training-data integrity checks: 0 duplicate rows, 0 duplicate passenger IDs, 0 malformed passenger IDs, 0 malformed non-missing cabin strings, 0 negative ages, 0 ages above 100, and 0 negative spending cells. There are 3,653 rows with no total spending recorded and 0 rows with all five of the spending fields missing. Zero spending is still a valid behaviour and is not treated as an error.
 
-Tukey's 1.5×IQR rule flags 77 age values above the upper fence and 1,788–1,861 values for each spending variable. These are distributional flags, not confirmed errors. The spending variables are zero-inflated and right-skewed, and the observed maxima are retained. No values have been deleted or winsorised on the basis of IQR alone. The full counts, fences and decisions are in the data dictionary.
+Tukey’s 1.5×IQR rule identifies 77 age values above the upper fence and 1,788–1,861 values for each spending variable. These are flags about the distribution, not confirmed bugs. The spending variables are zero-inflated and right-skewed and we retain the observed maxima. No values were deleted or winsorised on the basis of IQR alone . The full counts, fences and decisions can be found in the data dictionary.
 
 ## 4. Preprocessing and modelling
 
