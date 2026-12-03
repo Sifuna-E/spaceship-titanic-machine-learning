@@ -1,6 +1,6 @@
 # Data dictionary and data-quality audit
 
-**Audit date:** 12 November 2026  
+**Audit date:** 3 December 2026  
 **Source:** Kaggle Spaceship Titanic competition files (`train.csv`, `test.csv`).
 
 ## Dataset overview
@@ -29,7 +29,7 @@
 | `Name` | Text | Passenger first and last name. | Raw name excluded; surname frequency tested as a derived feature. |
 | `Transported` | Boolean target | Whether the passenger was transported to another dimension. | Prediction target; present only in labeled training data. |
 
-## Missing values in both datasets
+## Data Quality and Missing Values
 
 Counts and percentages are computed independently using each dataset's row count. A dash means the field is not present in that dataset.
 
