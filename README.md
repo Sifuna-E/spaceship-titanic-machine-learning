@@ -97,6 +97,18 @@ The training target is nearly balanced: `False` = 4,315 (49.64%) and `True` = 4,
 
 The current multi-model comparison used a stratified 80/20 holdout split (`random_state=42`) and accuracy. The preprocessing workflow uses median imputation and missingness indicators for numeric variables, most-frequent imputation for categorical variables, and one-hot encoding. Preprocessing is fitted on the training partition and applied to the validation partition.
 
+### Data Preprocessing
+
+Missing numerical values were handled using median imputation. The median was selected because it is less sensitive to extreme observations and skewed distributions than the mean, particularly for the spending variables.
+
+Categorical missing values were replaced using the most frequent category to retain compatibility with the categorical encoding pipeline.
+
+Missingness indicators were included for numerical variables to preserve information about whether a value was originally missing. This is useful because missingness may itself contain predictive information.
+
+Categorical variables were transformed using one-hot encoding. This allows the models to process categorical information without imposing an artificial numerical order.
+
+For Logistic Regression, numerical variables were scaled within the preprocessing pipeline. Scaling is important because numerical features can have substantially different magnitudes, which can affect regularisation and model convergence. Tree-based models do not generally require feature scaling.
+
 ## Latest reported holdout comparison
 
 | Model | Validation accuracy |
