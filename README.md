@@ -109,7 +109,7 @@ The current multi-model comparison used a stratified 80/20 holdout split (`rando
 
 These are local holdout validation results, **not Kaggle leaderboard scores**. The untuned Random Forest is the current working candidate because tuning did not improve the reported holdout score. See [`reports/model_comparison.csv`](reports/model_comparison.csv).
 
-## Controlled feature ablation (12 November 2026)
+## Controlled feature ablation 
 
 A separate controlled ablation compared a fixed Random Forest (250 trees, `min_samples_leaf=2`, `max_features='sqrt'`, `random_state=42`) on the same stratified 80/20 split (`random_state=42`). The core predictor set excludes raw identifiers, passenger name and high-cardinality raw cabin text. The expanded set adds parsed cabin components, passenger group/sequence features, age band, surname count and spending aggregates/indicators. Both feature sets use the same preprocessing and model settings.
 
@@ -119,6 +119,32 @@ A separate controlled ablation compared a fixed Random Forest (250 trees, `min_s
 | Core + engineered predictors | **0.8056** | 0.8172 | 0.7911 | 0.8039 |
 
 The engineered set improved holdout accuracy by **1.84 percentage points** in this controlled experiment. This is evidence of incremental value for the combined engineered feature block under this split/model, not proof that every engineered feature helps individually. Group-aware validation and feature-by-feature ablations remain planned. Full results are in [`reports/feature_ablation.csv`](reports/feature_ablation.csv).
+
+### Exploratory Data Analysis Findings
+
+The exploratory data analysis was conducted to understand the distribution of passenger characteristics and identify relationships between the available features and the target variable.
+
+**1. Target distribution**
+
+The target variable `Transported` is approximately balanced, with 49.64% of passengers classified as not transported and 50.36% classified as transported. This supports using accuracy as the primary evaluation metric.
+
+**2. CryoSleep**
+
+The relationship between CryoSleep status and transportation was examined. The transportation rates for passengers in and outside CryoSleep should be compared to determine whether this feature contains useful predictive information.
+
+**3. Age**
+
+The age distribution was examined for concentration, skewness and possible outliers. Age was also compared across transportation outcomes to assess whether passenger age provides predictive information.
+
+**4. Spending variables**
+
+The spending variables were examined for zero observations, skewness and extreme values. Their distributions are important for selecting appropriate imputation and preprocessing strategies.
+
+**5. Cabin and passenger characteristics**
+
+Cabin deck, cabin side, HomePlanet and Destination were explored to identify differences in transportation outcomes across passenger categories.
+
+The findings informed the subsequent preprocessing and feature engineering decisions.
 
 ## EDA figures
 
