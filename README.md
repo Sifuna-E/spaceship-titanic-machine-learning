@@ -289,6 +289,6 @@ These are references to the competition and software documentation.
 - Engineered passenger-group and surname-count features use passenger metadata and require careful interpretation.
 - Feature-ablation results do not establish the independent contribution of every engineered feature.
 - Model performance may vary with alternative validation strategies and unseen passenger groups.
-- - **Group-size covariate shift:** Because `PassengerGroup` prefixes are disjoint between `train.csv` and `test.csv`, fitting `GroupSize` strictly on the training partition maps unseen test groups to `1`. Computing batch-local group sizes across test groups is a clear post-defense improvement.
+- **Group-size covariate shift:** Because `PassengerGroup` prefixes are disjoint between `train.csv` and `test.csv`, fitting `GroupSize` strictly on the training partition maps unseen test groups to `1`. Computing batch-local group sizes across test groups is a clear post-defense improvement.
 
 
