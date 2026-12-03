@@ -1,7 +1,7 @@
 # Spaceship Titanic — Data Analytics and Machine Learning
 
 **Course project | Kaggle binary-classification competition**  
-**Audit/update date:** 13 November 2026
+**Audit/update date:** 3 December 2026
 
 ## Project overview
 
@@ -13,7 +13,7 @@ This project predicts whether a passenger was transported to another dimension (
 - Current best result in the latest reported Colab model comparison: Random Forest validation accuracy **0.8045**
 - Kaggle submission: a valid-format 4,277-row `submission.csv` has been generated and submitted.
 
-The team reports that the instructor approved this competition despite its “Getting Started” category. 
+The competition was approved being a “Getting Started” category. 
 
 ## Team and contributions
 
@@ -21,6 +21,14 @@ The team reports that the instructor approved this competition despite its “Ge
 |---|---|
 | Eugine | Coordination, data audit, EDA integration, feature engineering, documentation and presentation coordination. |
 | Adedamola | Independent EDA review, additional feature/model experiments, validation and tuning, error analysis, reproducibility review. |
+
+### Problem Statement and Evaluation Metric
+
+The Spaceship Titanic competition is a binary classification problem. The objective is to predict whether a passenger was transported to an alternate dimension following the Spaceship Titanic incident.
+
+The target variable is `Transported`, which contains two possible outcomes: `True` (transported) and `False` (not transported).
+
+The competition evaluates submissions using **accuracy**, calculated as the proportion of passengers whose outcomes are correctly predicted. Accuracy rewards correct predictions of both transported and non-transported passengers equally. It is appropriate for this project because the training target is approximately balanced between the two classes, although accuracy does not distinguish between the different types of classification errors.
 
 ## Repository structure
 
@@ -63,7 +71,7 @@ spaceship-titanic-machine-learning/
         └── target_relationships.png
 ```
 
-## How to run the committed notebook (recommended)
+## How to run the committed notebook
 
 The **Google Colab notebook is the primary, supported execution route**. You do not need to run `src/train_and_submit.py` to reproduce the notebook workflow.
 
