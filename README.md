@@ -89,7 +89,7 @@ The notebook uses Python 3, pandas, NumPy, Matplotlib and scikit-learn. Install 
 pip install -r requirements.txt
 ```
 
-The earlier `src/train_and_submit.py` is retained as a standalone prototype. Its parameter settings and feature implementation are not guaranteed to reproduce the latest Colab notebook scores. Do not cite that script as the source of the current reported model comparison until it has been reconciled and rerun.
+`src/train_and_submit.py` mirrors the final Colab preprocessing and engineered-feature workflow. It uses training-split-only preprocessing, including median imputation and missing-value indicators, most-frequent categorical imputation, one-hot encoding, and `StandardScaler` for numeric features (including Logistic Regression). Transductive train+test metadata is used only to construct `GroupSize` and `SurnameCount`, without passenger targets.
 
 ## Data and methods
 
@@ -121,6 +121,12 @@ For Logistic Regression, numerical variables were scaled within the preprocessin
 
 These are local holdout validation results, **not Kaggle leaderboard scores**. The untuned Random Forest is the current working candidate because tuning did not improve the reported holdout score. See [`reports/model_comparison.csv`](reports/model_comparison.csv).
 
+### Random Forest hyperparameter tuning
+
+The tuning workflow used `RandomizedSearchCV`, **3 shuffled stratified folds** (`cv=StratifiedKFold(n_splits=3, shuffle=True, random_state=42)`), accuracy scoring, 6 sampled candidates, and `random_state=42`. The search space was `n_estimators` [200, 300, 400], `max_depth` [None, 10, 16, 22], `min_samples_leaf` [1, 2, 3, 4], and `max_features` ["sqrt", 0.8]. The best parameters found were `n_estimators=400`, `max_depth=22`, `min_samples_leaf=3`, and `max_features="sqrt"`; best 3-fold CV accuracy was 0.8040. The tuned holdout accuracy was 0.8028, while the default Random Forest was 0.8045.
+
+The tuned RF underperformed the default RF on this single holdout split because the search selected by mean CV accuracy over the six-candidate/three-fold procedure rather than directly optimising the held-out partition. This is a 0.0017 accuracy difference (0.17 percentage points), not evidence that a randomized search is generally inferior.
+
 ## Controlled feature ablation 
 
 A separate controlled ablation compared a fixed Random Forest (250 trees, `min_samples_leaf=2`, `max_features='sqrt'`, `random_state=42`) on the same stratified 80/20 split (`random_state=42`). The core predictor set excludes raw identifiers, passenger name and high-cardinality raw cabin text. The expanded set adds parsed cabin components, passenger group/sequence features, age band, surname count and spending aggregates/indicators. Both feature sets use the same preprocessing and model settings.
@@ -142,7 +148,7 @@ The target variable `Transported` is approximately balanced, with 49.64% of pass
 
 **2. CryoSleep**
 
-The relationship between CryoSleep status and transportation was examined. The transportation rates for passengers in and outside CryoSleep should be compared to determine whether this feature contains useful predictive information.
+Passengers with `CryoSleep=True` had a transportation rate of **81.7583%** (2,483 of 3,037); passengers with `CryoSleep=False` had a rate of **32.8921%** (1,789 of 5,439). No passenger marked `CryoSleep=True` had a positive value in any of the five spending columns; 4,921 of 5,439 passengers marked `CryoSleep=False` had at least one positive spend.
 
 **3. Age**
 
@@ -150,11 +156,15 @@ The age distribution was examined for concentration, skewness and possible outli
 
 **4. Spending variables**
 
-The spending variables were examined for zero observations, skewness and extreme values. Their distributions are important for selecting appropriate imputation and preprocessing strategies.
+The spending variables were examined for zero observations, skewness and extreme values. Skewness on non-missing / zero-filled values was: `RoomService` 6.333014 / 6.397766, `FoodCourt` 7.102228 / 7.177515, `ShoppingMall` 12.627562 / 12.763842, `Spa` 7.636020 / 7.716450, and `VRDeck` 7.819732 / 7.904554. Zero rates were 66.2372%, 64.8683%, 66.6628%, 63.3498%, and 65.3744%, respectively.
 
 **5. Cabin and passenger characteristics**
 
 Cabin deck, cabin side, HomePlanet and Destination were explored to identify differences in transportation outcomes across passenger categories.
+
+HomePlanet transportation rates were Earth **42.3946%** (1,951/4,602), Europa **65.8846%** (1,404/2,131), Mars **52.3024%** (920/1,759), and missing **51.2438%** (103/201). Cabin deck rates were A 49.6094%, B 73.4275%, C 68.0054%, D 43.3054%, E 35.7306%, F 43.9785%, G 51.6217%, T 20.0000%, and missing 50.2513%. Cabin side rates were P 45.1260%, S 55.5037%, and missing 50.2513%.
+
+The largest missing-value counts were `CryoSleep` 217 (2.4963%), `ShoppingMall` 208 (2.3927%), `VIP` 203 (2.3352%), `HomePlanet` 201 (2.3122%), `Name` 200 (2.3007%), `Cabin` 199 (2.2892%), `VRDeck` 188 (2.1627%), `FoodCourt` 183 (2.1051%), `Spa` 183 (2.1051%), `Destination` 182 (2.0936%), `RoomService` 181 (2.0821%), and `Age` 179 (2.0591%).
 
 The findings informed the subsequent preprocessing and feature engineering decisions.
 
