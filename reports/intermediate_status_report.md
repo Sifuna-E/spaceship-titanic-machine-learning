@@ -2,7 +2,7 @@
 
 **Updated:** 3 December 2026
 **Checkpoint target:** Friday, 13 November 2026  
-**Project status:** Main holdout workflow and documentation reconciled; repeated and group-aware robustness checks remain planned.
+**Project status:** Group-disjoint holdout, five-fold grouped CV, dual-model tuning and leave-one-group-out ablation completed.
 **Competition:** Kaggle Spaceship Titanic  
 **Target / metric:** `Transported` / accuracy
 
@@ -18,7 +18,7 @@ Missingness exists in 12 training predictors (179 to 217 missing values per fiel
 
 ## 3. EDA and anomaly decisions
 
-The EDA includes the target distribution, numeric distributions, categorical distributions, and selected target relationships. The four figures are committed under `reports/figures/`.
+The EDA includes the target distribution, missing values, numeric distributions, categorical distributions, and selected target relationships. All five figures are committed under `reports/figures/`.
 
 Training-data integrity checks: 0 duplicate rows, 0 duplicate passenger IDs, 0 malformed passenger IDs, 0 malformed non-missing cabin strings, 0 negative ages, 0 ages above 100, and 0 negative spending cells. There are 3,653 rows with no total spending recorded and 0 rows with all five of the spending fields missing. Zero spending is still a valid behaviour and is not treated as an error.
 
@@ -26,7 +26,9 @@ Tukey’s 1.5×IQR rule identifies 77 age values above the upper fence and 1,788
 
 ## 4. Preprocessing and modelling
 
-The current multi-model notebook pipeline uses median imputation plus numeric missingness indicators, most-frequent categorical imputation, one-hot encoding, and numeric standardisation. Preprocessing is fitted on the training partition and applied to the holdout partition. The latest reported comparison used a stratified 80/20 split with `random_state=42`.
+The shared pipeline uses median imputation plus numeric missingness indicators, most-frequent categorical imputation, one-hot encoding and numeric standardisation. All transformers and count features are fitted inside each training fold. One fold of shuffled five-fold `StratifiedGroupKFold` is the approximately 80/20 holdout: 6,996 training rows and 1,697 validation rows (19.521%). `PassengerGroup` values do not overlap across the holdout. Grouped CV and both searches also use five-fold `StratifiedGroupKFold`, grouped by `PassengerGroup`.
+
+`GroupSize` and last-token `SurnameCount` are computed only from the current `X_train` in each pipeline fit. Unseen validation/test groups or surnames map to 1. Train and test are never concatenated before feature creation.
 
 Exact EDA findings:
 
@@ -42,32 +44,45 @@ Exact EDA findings:
 
 ### Hyperparameter tuning
 
-The tuned Random Forest used `RandomizedSearchCV`, **3 shuffled stratified CV folds**, and accuracy scoring, with 6 randomly sampled candidates and `random_state=42`. The search space was `n_estimators` [200, 300, 400], `max_depth` [None, 10, 16, 22], `min_samples_leaf` [1, 2, 3, 4], and `max_features` ["sqrt", 0.8]. It selected `n_estimators=400`, `max_depth=22`, `min_samples_leaf=2`, and `max_features="sqrt"`; best CV accuracy was **0.8037** and tuned holdout accuracy was **0.8056**.
+Random Forest and Gradient Boosting were each tuned with `RandomizedSearchCV`, **25 candidates**, accuracy scoring, and **5-fold `StratifiedGroupKFold`** on the 6,996-row training partition. The holdout was not used for tuning. The search spaces were:
 
-The tuned and default Random Forests tie at **0.8056** on the holdout because the search selected the same hyperparameters as the default. The CV estimate and holdout score are from different partitions.
+- Random Forest: `n_estimators` [100, 200, 300, 400]; `max_depth` [None, 10, 20, 30]; `min_samples_leaf` [1, 2, 4]; `max_features` ["sqrt", "log2", 0.75]; `class_weight` [None, "balanced"].
+- Gradient Boosting: `n_estimators` [100, 150, 200, 300]; `learning_rate` [0.02, 0.05, 0.1, 0.2]; `max_depth` [1, 2, 3]; `min_samples_leaf` [1, 2, 4]; `subsample` [0.7, 0.85, 1.0]; `max_features` [None, "sqrt", 0.75].
 
-| Model | Holdout validation accuracy |
-|---|---:|
-| Random Forest | **0.8056** |
-| Tuned Random Forest | **0.8056** |
-| Gradient Boosting | 0.7890 |
-| Logistic Regression | 0.7878 |
-| Majority baseline | 0.5037 |
+| Model | Group-CV mean ± SD | Holdout accuracy | Best parameters |
+|---|---:|---:|---|
+| Default Random Forest | 0.8008 ± 0.0123 | 0.7808 | scikit-learn defaults (`n_estimators=100`, `max_depth=None`, `min_samples_leaf=1`) |
+| Tuned Random Forest | 0.8095 ± 0.0119 | 0.7814 | `n_estimators=200`, `max_depth=None`, `min_samples_leaf=2`, `max_features="sqrt"`, `class_weight=None` |
+| Default Gradient Boosting | 0.8037 ± 0.0140 | 0.7725 | scikit-learn defaults |
+| Tuned Gradient Boosting | **0.8112 ± 0.0127** | 0.7720 | `n_estimators=200`, `learning_rate=0.2`, `max_depth=2`, `min_samples_leaf=1`, `subsample=0.7`, `max_features=0.75` |
 
-Random Forest is the current working candidate; the tuned search selected the same parameters and ties on the holdout. These values are local validation scores, not Kaggle leaderboard scores. A historical 4,277-prediction submission is logged as uploaded; the current local `submission.csv` was regenerated later and is not asserted to be the exact uploaded artifact.
+| Model | Group-CV accuracy (mean ± SD) | Holdout accuracy |
+|---|---:|---:|
+| Majority baseline | 0.5058 ± 0.0146 | 0.4944 |
+| Logistic Regression | 0.7943 ± 0.0119 | 0.7637 |
+| Default Random Forest | 0.8008 ± 0.0123 | 0.7808 |
+| Tuned Random Forest | 0.8095 ± 0.0119 | 0.7814 |
+| Default Gradient Boosting | 0.8037 ± 0.0140 | 0.7725 |
+| Tuned Gradient Boosting | **0.8112 ± 0.0127** | 0.7720 |
 
-## 5. Controlled feature ablation — completed 12 November 2026
+Tuned Gradient Boosting is selected for test prediction by its highest grouped-CV mean, not by the holdout score. These values are local validation scores, not Kaggle leaderboard scores. The historical 4,277-prediction upload is separate from the current regenerated `submission.csv`.
 
-A controlled experiment was run using one fixed stratified 80/20 split (`random_state=42`), the same preprocessing, and the same Random Forest settings (250 trees, `min_samples_leaf=2`, `max_features='sqrt'`, `random_state=42`) for both feature sets. The ablation uses the last token of `Name` for surname frequency.
+The tuned Random Forest's group holdout accuracy (0.7814) is one correct prediction higher than the default (0.7808); tuned Gradient Boosting (0.7720) is one correct prediction lower than its default (0.7725). This small variation is expected: the search selects parameters using grouped CV on the training partition, not the single holdout, so its score need not improve on that split.
 
-| Feature set | Accuracy | Precision | Recall | F1 |
-|---|---:|---:|---:|---:|
-| Core predictors | 0.7872 | 0.7868 | 0.7922 | 0.7895 |
-| Core + engineered predictors | **0.8051** | 0.8163 | 0.7911 | 0.8035 |
+## 5. Leave-one-feature-group-out ablation
 
-The expanded feature block improved accuracy by **0.0178 (1.78 percentage points)** on this holdout. The core set comprises the non-identifier original predictors (HomePlanet, CryoSleep, Destination, Age, VIP and the five spend variables). The expanded set adds cabin deck/number/side, passenger sequence and group size, age band, surname frequency, total/log spending, observed spend-field count and any/no-spend indicators. Raw `PassengerId`, `Name` and raw high-cardinality `Cabin` are not directly used.
+The ablation uses the same group-disjoint holdout and true-default `RandomForestClassifier(random_state=42)` configuration as the Default Random Forest comparison row. Each variant removes one feature group from the full set, with all transformers and count features fitted on the training partition only.
 
-Interpretation is deliberately limited: the experiment supports the combined engineered block on this split and model; it does not isolate the contribution of each individual feature and does not establish robustness across folds. Group size and surname frequency are calculated from train+test passenger metadata without target labels (target-free transductive construction). This choice is disclosed and must be checked using group-aware validation.
+| Variant | Holdout accuracy | Delta vs. full | Group-CV mean ± SD |
+|---|---:|---:|---:|
+| Full feature set | 0.780790 | 0.000000 | 0.800768 ± 0.012282 |
+| Without Cabin parts | 0.756040 | **-0.024750** | 0.784144 ± 0.007940 |
+| Without Group features | 0.780200 | -0.000589 | 0.801623 ± 0.005394 |
+| Without AgeBand | 0.779022 | -0.001768 | 0.805019 ± 0.008530 |
+| Without SurnameCount | 0.779611 | -0.001179 | 0.800065 ± 0.010519 |
+| Without Spending aggregates | 0.779022 | -0.001768 | 0.802562 ± 0.008726 |
+
+The CSV stores full precision. Removing Cabin parts reduced holdout accuracy by 42/1,697 rows (-0.024750); the other deltas were also computed directly from the same holdout. Fold-level group-CV results are included as a secondary robustness view.
 
 ## 6. Progress against checkpoint expectations
 
@@ -80,7 +95,7 @@ A valid submission containing 4,277 passenger predictions was successfully uploa
 - Kaggle public leaderboard score: **0.79611**
 - Submission status: Successfully submitted
 
-The public leaderboard score is reported separately from the local validation accuracy. The latter was calculated using a stratified 80/20 holdout validation split.
+The historical public leaderboard score is separate from the current group-disjoint holdout and grouped-CV results. The regenerated local `submission.csv` uses the model selected by grouped-CV mean and is not asserted to be the uploaded artifact.
 
 | Requirement | Status at report date | Evidence / next action |
 |---|---|---|
@@ -90,10 +105,10 @@ The public leaderboard score is reported separately from the local validation ac
 | Missing-value counts and treatment | Complete for train and test | Data dictionary |
 | Anomaly counts and decisions | Complete for specified integrity/IQR checks | Data dictionary |
 | Encoding, imputation and scaling | Complete | Script and primary notebook were rerun; preprocessing is fitted within training partitions |
-| Feature engineering and impact | Combined-block ablation complete | `feature_ablation.csv`; feature-by-feature ablation remains |
+| Feature engineering and impact | Leave-one-feature-group-out ablation complete | `feature_ablation.csv`; each requested group removed separately |
 | Baseline and three model families | Complete | Latest model comparison |
-| Hyperparameter tuning | Complete | RandomizedSearchCV selected the default RF settings; tuned and default models tie on holdout |
-| Validation and leakage controls | Partially complete | Stratified holdout; group-aware robustness still required |
+| Hyperparameter tuning | Complete | 25-candidate RandomizedSearchCV for RF and GB; five-fold grouped CV |
+| Validation and leakage controls | Complete | Group-disjoint holdout; fold-fitted preprocessing/count features |
 | Same-protocol comparison table | Complete for latest reported comparison | `model_comparison.csv` |
 | Final model / leaderboard comparison | Completed | Kaggle successful submission |
 | GitHub README and notebook | Complete at current stage | Repository links and committed notebook |
@@ -133,11 +148,11 @@ Both members contributed to the development and documentation of the project. In
 
 ## 8. Limitations and risks
 
-- The headline model comparison is based on one holdout split; cross-validation and group-aware validation are outstanding.
-- The controlled ablation uses a fixed model/split and tests the engineered block jointly, not individual feature contributions.
-- Group/surname counts use unlabeled train+test metadata; their value and robustness need group-aware evaluation.
-- The standalone script and primary notebook were rerun with the same engineered features and their holdout model scores match; package versions are pinned for reproducibility.
+- The holdout is one fold of a group-stratified split; repeated runs with different seeds remain useful for stability estimates.
+- Grouped CV and the holdout prevent the same PassengerGroup from crossing training/validation boundaries.
+- GroupSize and SurnameCount are fold-fitted; unseen groups and surnames map to 1.
+- The script and notebooks use the same search, holdout and ablation workflows; package versions are pinned.
 
 ## 9. Conclusion
 
-The project includes a data audit, interpreted EDA, missingness treatment, a baseline, three model families, RandomizedSearchCV tuning, a controlled feature ablation, a valid prediction file, and documented validation and presentation plans. Repeated and group-aware validation remain future robustness checks rather than completed experiments.
+The project includes a data audit, interpreted EDA, missingness treatment, a true-default baseline, three model families, dual-model RandomizedSearchCV, five-fold grouped CV, a group-disjoint holdout, leave-one-feature-group-out ablation and a valid prediction file. Repeated seeds remain a planned robustness check.

@@ -1,6 +1,7 @@
-Model,Validation_Accuracy,Notes
-Random Forest,0.8056,Reproduced by python src/train_and_submit.py; selected candidate
-Tuned Random Forest,0.8056,RandomizedSearchCV; selected parameters tie the default RF on holdout
-Gradient Boosting,0.7890,Reproduced by python src/train_and_submit.py
-Logistic Regression,0.7878,Reproduced by python src/train_and_submit.py
-Majority Baseline,0.5037,Reproduced by python src/train_and_submit.py
+Model,Holdout_Accuracy,GroupCV_Fold_1,GroupCV_Fold_2,GroupCV_Fold_3,GroupCV_Fold_4,GroupCV_Fold_5,GroupCV_Mean,GroupCV_Std,Parameters
+Majority baseline,0.49440188568061283,0.527363184079602,0.5013831258644537,0.5176132278936018,0.49398443029016276,0.48842419716206126,0.5057536330579763,0.014598270448314153,{}
+Logistic Regression,0.7637006482027107,0.7967306325515281,0.8132780082987552,0.7972681524083394,0.7869780608634112,0.777445855115758,0.7943401418475584,0.01193773544661301,{}
+Default Random Forest,0.7807896287566294,0.8152096659559346,0.8125864453665284,0.7972681524083394,0.7975937721160651,0.7811799850634802,0.8007676041820696,0.012282119936382173,"{""max_depth"": null, ""max_features"": ""sqrt"", ""min_samples_leaf"": 1, ""n_estimators"": 100, ""random_state"": 42}"
+Default Gradient Boosting,0.7725397760754272,0.8059701492537313,0.8112033195020747,0.8245866283249461,0.7912243453644727,0.7856609410007468,0.8037290766891942,0.013991068614391765,"{""learning_rate"": 0.1, ""max_depth"": 3, ""min_samples_leaf"": 1, ""n_estimators"": 100, ""random_state"": 42, ""subsample"": 1.0}"
+Tuned Random Forest,0.7813789039481438,0.8187633262260128,0.8271092669432918,0.8037383177570093,0.8039631988676574,0.7938760268857357,0.8094900273359414,0.011864709711603244,"{""class_weight"": null, ""max_depth"": null, ""max_features"": ""sqrt"", ""min_samples_leaf"": 2, ""n_estimators"": 200}"
+Tuned Gradient Boosting,0.7719505008839128,0.8173418621179815,0.8278008298755186,0.8173975557153127,0.8011323425336164,0.7923823749066468,0.8112109930298151,0.012705745601557725,"{""learning_rate"": 0.2, ""max_depth"": 2, ""max_features"": 0.75, ""min_samples_leaf"": 1, ""n_estimators"": 200, ""subsample"": 0.7}"

@@ -94,7 +94,7 @@ IQR flags use the 1.5 × IQR rule on non-missing training values. Because spendi
 1. No duplicate, malformed-ID, malformed-cabin, negative-age, age-over-100, or negative-spending anomalies were detected under the checks above.
 2. IQR outliers are flagged for review but retained; IQR is a univariate heuristic and is especially aggressive for zero-inflated spending data.
 3. Zero total spend is retained as a meaningful value. The ablation feature code distinguishes a recorded zero from a missing total.
-4. Group size and surname frequency are computed from passenger metadata across train and test without using target labels. This is target-free transductive feature construction and is documented; a group-aware validation check is still required to test robustness to related passengers.
-5. Random stratified validation can place members of the same passenger group on both sides of the split. Group-aware validation remains a planned robustness check.
+4. GroupSize and SurnameCount are fitted from the current training partition only. Unseen validation/test groups or surnames map to 1; train and test are not concatenated before feature creation.
+5. Holdout and cross-validation use StratifiedGroupKFold grouped by PassengerGroup, so passengers from the same group do not cross a validation boundary.
 
 **Source:** Kaggle, [Spaceship Titanic — Data](https://www.kaggle.com/competitions/spaceship-titanic/data).

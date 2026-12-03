@@ -1,127 +1,123 @@
-"""Reproduce the controlled Spaceship Titanic feature-ablation experiment.
+"""Leave-one-feature-group-out ablation on the shared group-aware split."""
 
-Run from the repository root after installing requirements.txt:
-    python src/feature_ablation.py --train data/train.csv --test data/test.csv
-
-This experiment uses the same stratified 80/20 holdout indices and the same
-Random Forest settings for both feature sets. Passenger group/surname counts
-are target-free aggregates from train+test passenger metadata; this is a
-transductive feature construction and should be evaluated with group-aware
-validation before final model selection.
-"""
 import argparse
-import json
 from pathlib import Path
-import numpy as np
+
 import pandas as pd
-from sklearn.compose import ColumnTransformer
 from sklearn.ensemble import RandomForestClassifier
-from sklearn.impute import SimpleImputer
-from sklearn.metrics import accuracy_score, precision_score, recall_score, f1_score, confusion_matrix
-from sklearn.model_selection import train_test_split
-from sklearn.pipeline import Pipeline
-from sklearn.preprocessing import OneHotEncoder
+from sklearn.metrics import accuracy_score
+from sklearn.model_selection import cross_validate
 
-SPEND = ["RoomService", "FoodCourt", "ShoppingMall", "Spa", "VRDeck"]
-
-
-def build_engineered_features(frame, group_counts, surname_counts):
-    x = frame.copy()
-    x["TotalSpend"] = x[SPEND].sum(axis=1, min_count=1)
-    x["LogTotalSpend"] = np.log1p(x["TotalSpend"])
-    x["SpendObservedCount"] = x[SPEND].notna().sum(axis=1)
-    x["AnySpend"] = np.where(x["TotalSpend"].notna(), (x["TotalSpend"] > 0).astype(float), np.nan)
-    x["NoSpend"] = np.where(x["TotalSpend"].notna(), (x["TotalSpend"] == 0).astype(float), np.nan)
-    parts = x["PassengerId"].str.split("_", expand=True)
-    x["PassengerNumber"] = pd.to_numeric(parts[1], errors="coerce")
-    x["GroupSize"] = parts[0].map(group_counts)
-    cabin = x["Cabin"].str.split("/", expand=True)
-    x["CabinDeck"] = cabin[0]
-    x["CabinNumber"] = pd.to_numeric(cabin[1], errors="coerce")
-    x["CabinSide"] = cabin[2]
-    x["AgeGroup"] = pd.cut(
-        x["Age"], [-np.inf, 12, 18, 30, 50, np.inf],
-        labels=["Child", "Teen", "YoungAdult", "Adult", "Senior"]
-    ).astype("object")
-    last_name = x["Name"].fillna("").str.split().str[-1].replace("", np.nan)
-    x["SurnameCount"] = last_name.map(surname_counts)
-    return x
+if __package__:
+    from .modeling import (
+        FEATURE_GROUPS,
+        RANDOM_STATE,
+        make_group_cv,
+        make_group_holdout,
+        make_model_pipeline,
+        passenger_groups,
+    )
+else:
+    from modeling import (
+        FEATURE_GROUPS,
+        RANDOM_STATE,
+        make_group_cv,
+        make_group_holdout,
+        make_model_pipeline,
+        passenger_groups,
+    )
 
 
-def evaluate(x_train, x_valid, y_train, y_valid):
-    categorical = x_train.select_dtypes(include=["object", "category"]).columns.tolist()
-    numeric = x_train.select_dtypes(exclude=["object", "category"]).columns.tolist()
-    prep = ColumnTransformer([
-        ("num", SimpleImputer(strategy="median", add_indicator=True), numeric),
-        ("cat", Pipeline([
-            ("imputer", SimpleImputer(strategy="most_frequent")),
-            ("onehot", OneHotEncoder(handle_unknown="ignore"))
-        ]), categorical)
-    ])
-    model = Pipeline([
-        ("preprocess", prep),
-        ("random_forest", RandomForestClassifier(
-            n_estimators=250, min_samples_leaf=2, max_features="sqrt",
-            n_jobs=-1, random_state=42
-        ))
-    ])
-    model.fit(x_train, y_train)
-    pred = model.predict(x_valid)
+def _evaluate_variant(X_train, X_validation, y_train, y_validation, groups_train, drop_groups):
+    pipeline = make_model_pipeline(
+        RandomForestClassifier(random_state=RANDOM_STATE),
+        drop_groups=drop_groups,
+    )
+    cv_result = cross_validate(
+        pipeline,
+        X_train,
+        y_train,
+        groups=groups_train,
+        cv=make_group_cv(),
+        scoring="accuracy",
+        n_jobs=1,
+        error_score="raise",
+    )
+    pipeline.fit(X_train, y_train)
+    holdout_accuracy = accuracy_score(
+        y_validation, pipeline.predict(X_validation)
+    )
     return {
-        "accuracy": float(accuracy_score(y_valid, pred)),
-        "precision": float(precision_score(y_valid, pred)),
-        "recall": float(recall_score(y_valid, pred)),
-        "f1": float(f1_score(y_valid, pred)),
-        "confusion_matrix": confusion_matrix(y_valid, pred).tolist()
+        "holdout_accuracy": float(holdout_accuracy),
+        "group_cv_mean": float(cv_result["test_score"].mean()),
+        "group_cv_std": float(cv_result["test_score"].std()),
     }
+
+
+def run_ablation(train, output_path="reports/feature_ablation.csv"):
+    """Evaluate the full feature set and each one-group-removed variant."""
+    y = train["Transported"].astype(int)
+    train_indices, validation_indices = make_group_holdout(train, y)
+    X = train.drop(columns="Transported")
+    X_train = X.iloc[train_indices]
+    X_validation = X.iloc[validation_indices]
+    y_train = y.iloc[train_indices]
+    y_validation = y.iloc[validation_indices]
+    groups_train = passenger_groups(X_train)
+
+    variants = [("Full feature set", ())]
+    variants.extend(
+        (f"Without {group_name}", (group_name,))
+        for group_name in FEATURE_GROUPS
+    )
+    rows = []
+    for label, drop_groups in variants:
+        metrics = _evaluate_variant(
+            X_train,
+            X_validation,
+            y_train,
+            y_validation,
+            groups_train,
+            drop_groups,
+        )
+        rows.append(
+            {
+                "Feature_Group_Removed": label,
+                "Holdout_Accuracy": metrics["holdout_accuracy"],
+                "GroupCV_Mean": metrics["group_cv_mean"],
+                "GroupCV_Std": metrics["group_cv_std"],
+            }
+        )
+
+    results = pd.DataFrame(rows)
+    full_accuracy = results.loc[0, "Holdout_Accuracy"]
+    results["Accuracy_Delta_vs_Full"] = (
+        results["Holdout_Accuracy"] - full_accuracy
+    )
+    results = results[
+        [
+            "Feature_Group_Removed",
+            "Holdout_Accuracy",
+            "Accuracy_Delta_vs_Full",
+            "GroupCV_Mean",
+            "GroupCV_Std",
+        ]
+    ]
+
+    output_path = Path(output_path)
+    output_path.parent.mkdir(parents=True, exist_ok=True)
+    results.to_csv(output_path, index=False)
+    print(results.to_string(index=False))
+    print(f"Saved leave-one-group-out results to {output_path}")
+    return results
 
 
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--train", default="data/train.csv")
-    parser.add_argument("--test", default="data/test.csv")
-    parser.add_argument("--output-dir", default="reports")
+    parser.add_argument("--output", default="reports/feature_ablation.csv")
     args = parser.parse_args()
-    train = pd.read_csv(args.train)
-    test = pd.read_csv(args.test)
-    y = train["Transported"].astype(int)
-
-    # Counts use only unlabeled metadata; target labels are never included.
-    combined = pd.concat([train.drop(columns="Transported"), test], ignore_index=True)
-    group_counts = combined["PassengerId"].str.split("_").str[0].value_counts()
-    surname = combined["Name"].fillna("").str.split().str[-1].replace("", np.nan)
-    surname_counts = surname.value_counts()
-    engineered = build_engineered_features(train, group_counts, surname_counts)
-
-    core_columns = ["HomePlanet", "CryoSleep", "Destination", "Age", "VIP"] + SPEND
-    engineered_columns = core_columns + [
-        "TotalSpend", "LogTotalSpend", "SpendObservedCount", "AnySpend", "NoSpend",
-        "PassengerNumber", "GroupSize", "CabinDeck", "CabinNumber", "CabinSide",
-        "AgeGroup", "SurnameCount"
-    ]
-    x_core = train[core_columns].copy()
-    x_engineered = engineered[engineered_columns].copy()
-    core_train, core_valid, y_train, y_valid = train_test_split(
-        x_core, y, test_size=0.2, random_state=42, stratify=y
-    )
-    eng_train, eng_valid, y_train_eng, y_valid_eng = train_test_split(
-        x_engineered, y, test_size=0.2, random_state=42, stratify=y
-    )
-    assert y_train.index.equals(y_train_eng.index) and y_valid.index.equals(y_valid_eng.index)
-
-    results = {
-        "Core original predictors": evaluate(core_train, core_valid, y_train, y_valid),
-        "Core + engineered predictors": evaluate(eng_train, eng_valid, y_train_eng, y_valid_eng)
-    }
-    outdir = Path(args.output_dir)
-    outdir.mkdir(parents=True, exist_ok=True)
-    rows = []
-    for name, metrics in results.items():
-        rows.append({"Feature_Set": name, **{k: metrics[k] for k in ["accuracy", "precision", "recall", "f1"]}})
-    pd.DataFrame(rows).to_csv(outdir / "feature_ablation.csv", index=False)
-    (outdir / "feature_ablation_details.json").write_text(json.dumps(results, indent=2))
-    print(json.dumps(results, indent=2))
-    print(f"Saved ablation results to {outdir.resolve()}")
+    run_ablation(pd.read_csv(args.train), output_path=args.output)
 
 
 if __name__ == "__main__":

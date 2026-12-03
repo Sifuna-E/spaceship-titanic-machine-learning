@@ -151,39 +151,22 @@ The performance of the model is validated and evaluated.
 
 A hold-out validation procedure is adopted for the evaluation of the model performance of the project.
 
-The famous validation results that have been reported are:
+The model comparison uses accuracy, a group-disjoint holdout, and five-fold `StratifiedGroupKFold` grouped by `PassengerGroup`. `src/train_and_submit.py` reproduces the following results:
 
-Model
+| Model | Group-CV mean ± SD | Holdout accuracy |
+|---|---:|---:|
+| Majority baseline | 0.5058 ± 0.0146 | 0.4944 |
+| Logistic Regression | 0.7943 ± 0.0119 | 0.7637 |
+| Default Random Forest | 0.8008 ± 0.0123 | 0.7808 |
+| Tuned Random Forest | 0.8095 ± 0.0119 | 0.7814 |
+| Default Gradient Boosting | 0.8037 ± 0.0140 | 0.7725 |
+| Tuned Gradient Boosting | **0.8112 ± 0.0127** | 0.7720 |
 
-Validation Accuracy
+The holdout contains 6,996 training and 1,697 validation rows, with no overlapping passenger groups. Both tuned estimators use 25-candidate `RandomizedSearchCV` with five grouped folds on the training partition. The true-default Random Forest is `RandomForestClassifier(random_state=42)` (100 trees, unlimited depth, leaf size 1).
 
-Majority Baseline
+The same group-disjoint holdout observations are used for all models.
 
-0.5037
-
-Logistic Regression
-
-0.7878
-
-Gradient Boosting
-
-0.7890
-
-Random Forest
-
-0.8056
-
-Tuned Random Forest
-
-0.8056
-
-The default and tuned Random Forest tie for the best holdout accuracy. The tuned search selected parameters identical to the default model.
-
-The model comparison uses the same fixed stratified holdout and competition accuracy metric for each model. `src/train_and_submit.py` reproduces the following results:
-
-The same validation observations are used for all models.
-
-Validation split is stratified.
+The holdout and every CV fold are stratified by target and grouped by PassengerGroup.
 
 Preprocessing is fitted for the training part only.
 
@@ -195,7 +178,7 @@ Model tuning is not a license to uncontrolably repeat experiments using validati
 
 Gradient Boosting is the third model family in the comparison; no separate HistGradientBoosting experiment is claimed.
 
-Review outcome: The primary notebook outputs and standalone script agree on the reported model scores.
+Review outcome: The primary notebook and standalone script use the same shared grouped pipeline and report the same model scores.
 
 To use Feature Engineering and Feature Ablation techniques.To apply feature engineering and feature ablation techniques.
 
@@ -219,7 +202,7 @@ The results are shown in a comparison table.
 
 Measured validation results are used to make conclusions.
 
-Review outcome: The ablation notebook and `reports/feature_ablation.csv` report the same fixed-split comparison: accuracy 0.7872 for core predictors and 0.8051 for the expanded engineered feature set. This comparison does not isolate individual feature contributions.
+Review outcome: The ablation notebook and `reports/feature_ablation.csv` use the same group-disjoint holdout and true-default Random Forest as the default-model row. They report the full feature reference and leave-one-group-out accuracy deltas for Cabin parts, Group features, AgeBand, SurnameCount and Spending aggregates.
 
 10. Additional Resources
 
@@ -295,9 +278,9 @@ Have clear record of what each team member did on GitHub in commits.
 
 The project has an end-to-end machine-learning workflow covering exploratory data analysis, preprocessing, model comparison, holdout validation, and feature ablation.
 
-The current standalone script reproduces the primary holdout model table: Random Forest 0.8056, tuned Random Forest 0.8056, Gradient Boosting 0.7890, Logistic Regression 0.7878, and Majority Baseline 0.5037. The historical Kaggle public leaderboard score of 0.79611 is a separate evaluation.
+The current standalone script reproduces the grouped model comparison and leave-one-group-out ablation described above. The historical Kaggle public leaderboard score of 0.79611 is a separate evaluation of an earlier uploaded artifact.
 
-The script, notebooks and supporting documentation now report consistent model results and use the repository's lowercase dataset paths. Repeated and group-aware validation remain planned robustness checks.
+The script, notebooks and supporting documentation now report consistent model results and use the repository's lowercase dataset paths. Repeated runs with additional grouped-split seeds remain a planned robustness check.
 
 The documented limitations distinguish the local holdout, cross-validation estimate, feature-ablation experiment, and historical Kaggle score.
 

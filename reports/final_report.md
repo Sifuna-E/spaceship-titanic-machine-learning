@@ -21,52 +21,52 @@ Missingness is modest, with 179–217 missing values per affected training field
 
 ## 3. Preprocessing and features
 
-Numeric values are median-imputed with missingness indicators. Categorical values are most-frequent-imputed and one-hot encoded. Numeric values are standardized; this is important for Logistic Regression, while tree models do not require scaling. Transformations are inside scikit-learn pipelines and fit on each training partition only.
+Numeric values are median-imputed with missingness indicators and standardized. Categorical values are most-frequent-imputed and one-hot encoded. Transformations and engineered count features are inside scikit-learn pipelines and fit on each training partition only.
 
-Engineered predictors include passenger group size, cabin deck/number/side, total and log spending, spend indicators, age bands and `SurnameCount`. `SurnameCount` is based on the last token in `Name`. Group and surname counts use unlabeled train+test metadata, so this is disclosed target-free transductive feature construction.
+Engineered predictors include passenger sequence and group size, cabin deck/number/side, spending aggregates, age bands and `SurnameCount`. `SurnameCount` uses the last token in `Name`. `GroupSize` and `SurnameCount` are computed only from the current training partition; unseen validation/test groups or surnames map to 1. Train and test are never concatenated before feature creation. `PassengerGroup` is used only as the grouping key for validation.
 
-A separate fixed-split ablation compared core original predictors with the combined engineered feature block, using the same Random Forest settings in both runs. Accuracy increased from 0.7872 to 0.8051 (1.78 percentage points). The experiment supports the combined block on this split; it does not establish the contribution of every individual engineered feature. Results are in [feature_ablation.csv](./feature_ablation.csv).
+The leave-one-feature-group-out ablation removes Cabin parts, Group features, AgeBand, SurnameCount and Spending aggregates separately. It uses the same group holdout and true-default Random Forest as the default-model comparison. Full results and exact deltas are in [feature_ablation.csv](./feature_ablation.csv).
 
 ## 4. Validation and model comparison
 
-The primary comparison uses a stratified 80/20 holdout (`random_state=42`) and accuracy. The model accuracies below were reproduced by `python src/train_and_submit.py` using Python 3.13.9 and the pinned dependencies in `requirements.txt`.
+The holdout is the first fold from shuffled five-fold `StratifiedGroupKFold` (`random_state=42`), grouped by `PassengerGroup`. It contains 6,996 training rows and 1,697 validation rows (19.521%), with no overlapping groups. Five-fold grouped CV is run on the training partition. The following values were produced by `python src/train_and_submit.py` using the pinned dependencies in `requirements.txt`.
 
-| Model | Holdout accuracy |
-|---|---:|
-| Random Forest | **0.8056** |
-| Tuned Random Forest | **0.8056** |
-| Gradient Boosting | 0.7890 |
-| Logistic Regression | 0.7878 |
-| Majority baseline | 0.5037 |
+| Model | Group-CV mean ± SD | Holdout accuracy |
+|---|---:|---:|
+| Majority baseline | 0.5058 ± 0.0146 | 0.4944 |
+| Logistic Regression | 0.7943 ± 0.0119 | 0.7637 |
+| Default Random Forest | 0.8008 ± 0.0123 | 0.7808 |
+| Tuned Random Forest | 0.8095 ± 0.0119 | 0.7814 |
+| Default Gradient Boosting | 0.8037 ± 0.0140 | 0.7725 |
+| Tuned Gradient Boosting | **0.8112 ± 0.0127** | 0.7720 |
 
-Preprocessing is fitted within each pipeline on its training data. The tuning pipeline fits preprocessing separately inside each cross-validation fold; the holdout partition is used only to report final validation scores.
+The tuned Gradient Boosting model is selected for test prediction using the highest grouped-CV mean. Holdout results are reported for comparison and do not select the model.
 
 ## 5. Hyperparameter tuning
 
-The Random Forest was tuned with `RandomizedSearchCV`, accuracy scoring and 3 shuffled stratified folds (`random_state=42`), sampling 6 candidates from:
+Both Random Forest and Gradient Boosting were tuned on the 6,996-row training partition using `RandomizedSearchCV`, 25 candidates, accuracy scoring and five-fold `StratifiedGroupKFold` (`random_state=42`), grouped by `PassengerGroup`. The holdout was not used for tuning.
 
-- `n_estimators`: [200, 300, 400]
-- `max_depth`: [None, 10, 16, 22]
-- `min_samples_leaf`: [1, 2, 3, 4]
-- `max_features`: ["sqrt", 0.8]
+The Random Forest search space was `n_estimators` [100, 200, 300, 400], `max_depth` [None, 10, 20, 30], `min_samples_leaf` [1, 2, 4], `max_features` ["sqrt", "log2", 0.75], and `class_weight` [None, "balanced"]. It selected 200 trees, unlimited depth, leaf size 2, square-root features and no class weights; best grouped-CV accuracy was 0.8095 ± 0.0119 and holdout accuracy was 0.7814.
 
-The best parameters were `n_estimators=400`, `max_depth=22`, `min_samples_leaf=2`, and `max_features="sqrt"`. The best CV accuracy was 0.8037. These parameters equal the default comparison Random Forest settings, so both models tie at 0.8056 on the holdout; tuning did not improve the selected holdout score.
+The Gradient Boosting search space was `n_estimators` [100, 150, 200, 300], `learning_rate` [0.02, 0.05, 0.1, 0.2], `max_depth` [1, 2, 3], `min_samples_leaf` [1, 2, 4], `subsample` [0.7, 0.85, 1.0], and `max_features` [None, "sqrt", 0.75]. It selected 200 estimators, learning rate 0.2, depth 2, leaf size 1, subsample 0.7 and max features 0.75; best grouped-CV accuracy was 0.8112 ± 0.0127 and holdout accuracy was 0.7720.
+
+The baseline Random Forest is the true scikit-learn default estimator, `RandomForestClassifier(random_state=42)`: 100 trees, `max_depth=None`, and `min_samples_leaf=1`.
 
 ## 6. Kaggle result and model choice
 
-The Random Forest is retained as the working candidate because it achieved the strongest holdout score, tied by the tuned search, while outperforming the other compared model families. The Kaggle submission log records a historical public leaderboard score of 0.79611. This is separate from local validation: the difference from the reproduced 0.8056 holdout accuracy is 0.00949 (0.95 percentage points). The public score is based on the competition's public test subset and is not a second local validation result.
+Tuned Gradient Boosting is the working candidate because it had the highest five-fold group-CV mean. The Kaggle submission log records a historical public leaderboard score of 0.79611, which belongs to an earlier uploaded artifact and is separate from this local comparison.
 
 The current local `submission.csv` was regenerated by the script; the repository does not establish that it is byte-for-byte identical to the historical uploaded file.
 
 ## 7. Limitations and planned next steps
 
-- The headline comparison uses one holdout split and may vary with the split.
-- A single five-fold stratified check is present in the analysis notebook; repeated stratified CV and group-aware validation have not been completed.
-- Group-aware validation is particularly relevant because passenger groups and surnames are used as target-free transductive features.
-- The feature ablation evaluates an engineered block jointly, not individual features.
+- The holdout is one fold of a group-stratified split; repeated runs with different seeds remain useful for stability estimates.
+- Grouped CV and the holdout prevent the same PassengerGroup from crossing training/validation boundaries.
+- Count features are fold-fitted and unseen values map to 1.
+- The feature ablation uses one holdout; its deltas are not causal estimates.
 - Deck T has only five observations; its rate is unstable.
 
-**Planned next steps:** run repeated stratified evaluation and group-aware validation, test engineered feature groups separately, and document fold means and variability before making stronger generalization claims.
+**Planned next step:** repeat the grouped holdout/CV procedure with additional random seeds and report between-run variability.
 
 ## 8. Presentation plan and team contributions
 
