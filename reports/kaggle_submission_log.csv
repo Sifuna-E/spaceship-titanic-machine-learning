@@ -1,2 +1,4 @@
 ﻿Date,Submission file,Model description,Kaggle public score,Status
 12-Nov-26,submission.csv,Initial Random Forest baseline,0.79611,Submitted
+
+2026-12-03,submission.csv,Tuned Gradient Boosting,0.80149,"Final Tuned Gradient Boosting (StratifiedGroupKFold CV: 0.8112, Holdout: 0.7720, fold-safe features)"
