@@ -217,6 +217,16 @@ The Kaggle public score is separate from the local holdout validation accuracy.
 
 See `reports/` for the detailed experiment results, submission record, and project status.
 
+### Validation and Kaggle Leaderboard Comparison
+
+The selected Random Forest model achieved a local validation accuracy of 0.8045, while the Kaggle public leaderboard score was 0.79611.
+
+The difference was approximately 0.00839, or 0.84 percentage points.
+
+Several factors may explain this difference. First, the local validation result was obtained from a single holdout partition and may be affected by sampling variation. Second, the public leaderboard evaluates predictions on a subset of the competition test data, which may differ in composition from the local validation sample. Third, passenger-group and family-related features may behave differently across data partitions.
+
+The difference highlights the importance of evaluating model stability through repeated and group-aware validation rather than relying exclusively on one holdout accuracy score.
+
 ## Academic Integrity, External Resources and Limitations
 
 The project was developed for the Kaggle Spaceship Titanic machine-learning competition. The team conducted its own data exploration, preprocessing, feature engineering, model experimentation, validation and evaluation.
