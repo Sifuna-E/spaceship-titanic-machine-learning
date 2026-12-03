@@ -1,7 +1,7 @@
 # Spaceship Titanic — Data Analytics and Machine Learning
 
 **Course project | Kaggle binary-classification competition**  
-**Audit/update date:** 12 November 2026
+**Audit/update date:** 3 December 2026
 
 ## Project overview
 
@@ -84,7 +84,7 @@ The current multi-model comparison used a stratified 80/20 holdout split (`rando
 
 These are local holdout validation results, **not Kaggle leaderboard scores**. The untuned Random Forest is the current working candidate because tuning did not improve the reported holdout score. See [`reports/model_comparison.csv`](reports/model_comparison.csv).
 
-## Controlled feature ablation (12 November 2026)
+## Controlled feature ablation 
 
 A separate controlled ablation compared a fixed Random Forest (250 trees, `min_samples_leaf=2`, `max_features='sqrt'`, `random_state=42`) on the same stratified 80/20 split (`random_state=42`). The core predictor set excludes raw identifiers, passenger name and high-cardinality raw cabin text. The expanded set adds parsed cabin components, passenger group/sequence features, age band, surname count and spending aggregates/indicators. Both feature sets use the same preprocessing and model settings.
 
