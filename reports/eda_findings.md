@@ -1,6 +1,6 @@
 # Exploratory Data Analysis Findings
 
-Source: `Data/train.csv`, 8,693 rows.
+Source: `data/train.csv`, 8,693 rows.
 
 ## CryoSleep
 
@@ -38,6 +38,21 @@ Source: `Data/train.csv`, 8,693 rows.
 
 All five variables are strongly right-skewed and zero-inflated.
 
+## Age and transportation
+
+Age bands use the right-closed intervals `(-inf, 12]`, `(12, 18]`, `(18, 30]`, `(30, 50]`, and `(50, inf)`. Rates are calculated among passengers with a recorded age.
+
+| Age band | Transported | Passengers | Rate |
+|---|---:|---:|---:|
+| 12 or younger | 564 | 806 | 69.9752% |
+| 13–18 | 569 | 1,059 | 53.7299% |
+| 19–30 | 1,516 | 3,238 | 46.8190% |
+| 31–50 | 1,282 | 2,674 | 47.9432% |
+| Over 50 | 357 | 737 | 48.4396% |
+| Age missing | 90 | 179 | 50.2793% |
+
+Passengers aged 12 or younger had the highest observed transportation rate. These are descriptive associations, not causal effects.
+
 ## Transported rates
 
 | HomePlanet | Transported rate |
@@ -47,17 +62,19 @@ All five variables are strongly right-skewed and zero-inflated.
 | Mars | 52.3024% (920/1,759) |
 | Missing | 51.2438% (103/201) |
 
-| Cabin deck | Transported rate |
-|---|---:|
-| A | 49.6094% |
-| B | 73.4275% |
-| C | 68.0054% |
-| D | 43.3054% |
-| E | 35.7306% |
-| F | 43.9785% |
-| G | 51.6217% |
-| T | 20.0000% |
-| Missing | 50.2513% |
+| Cabin deck | Passengers | Transported | Transported rate |
+|---|---:|---:|---:|
+| A | 256 | 127 | 49.6094% |
+| B | 779 | 572 | 73.4275% |
+| C | 747 | 508 | 68.0054% |
+| D | 478 | 207 | 43.3054% |
+| E | 876 | 313 | 35.7306% |
+| F | 2,794 | 1,229 | 43.9871% |
+| G | 2,559 | 1,321 | 51.6217% |
+| T | 5 | 1 | 20.0000% |
+| Missing | 199 | 100 | 50.2513% |
+
+Deck T has only **5 passengers (n=5)**; its 20.0000% rate is highly uncertain and should not be over-interpreted.
 
 | Cabin side | Transported rate |
 |---|---:|

@@ -35,10 +35,10 @@ def build_engineered_features(frame, group_counts, surname_counts):
     parts = x["PassengerId"].str.split("_", expand=True)
     x["PassengerNumber"] = pd.to_numeric(parts[1], errors="coerce")
     x["GroupSize"] = parts[0].map(group_counts)
-    cabin = x["Cabin"].fillna("").str.split("/", expand=True)
-    x["CabinDeck"] = cabin[0].replace("", np.nan)
+    cabin = x["Cabin"].str.split("/", expand=True)
+    x["CabinDeck"] = cabin[0]
     x["CabinNumber"] = pd.to_numeric(cabin[1], errors="coerce")
-    x["CabinSide"] = cabin[2].replace("", np.nan)
+    x["CabinSide"] = cabin[2]
     x["AgeGroup"] = pd.cut(
         x["Age"], [-np.inf, 12, 18, 30, 50, np.inf],
         labels=["Child", "Teen", "YoungAdult", "Adult", "Senior"]

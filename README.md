@@ -10,10 +10,10 @@ This project predicts whether a passenger was transported to another dimension (
 - Competition: [Kaggle — Spaceship Titanic](https://www.kaggle.com/competitions/spaceship-titanic)
 - Training data: 8,693 rows × 14 columns
 - Test data: 4,277 rows × 13 columns
-- Current best result in the latest reported Colab model comparison: Random Forest validation accuracy **0.8045**
-- Kaggle submission: a valid-format 4,277-row `submission.csv` has been generated and submitted.
+- Reproduced Random Forest validation accuracy: **0.8056** (Python 3.13.9, scikit-learn 1.7.2)
+- Kaggle: a historical 4,277-row submission is recorded in `reports/kaggle_submission_log.csv`. The current `submission.csv` was regenerated later and is not asserted to be the exact historical upload.
 
-The competition was approved being a “Getting Started” category. 
+The competition is listed as a “Getting Started” category; confirm and retain instructor approval under the course rules.
 
 ## Team and contributions
 
@@ -40,13 +40,16 @@ spaceship-titanic-machine-learning/
 ├── requirements.txt
 ├── .gitignore
 ├── submission.csv
+├── reproducibility_review.md
 │
-├── Data/
-│   └── (local competition datasets, if retained)
+├── data/
+│   ├── train.csv
+│   ├── test.csv
+│   └── sample_submission.csv
 │
 ├── notebooks/
 │   ├── spaceship_titanic_analysis.ipynb
-│   └── spaceship_titanic_feature_ablation.ipynb
+│   └── spaceship_titanic_feature_ablation-2.ipynb
 │
 ├── src/
 │   ├── train_and_submit.py
@@ -59,9 +62,9 @@ spaceship-titanic-machine-learning/
     ├── feature_ablation.csv
     ├── kaggle_submission_log.csv
     ├── eda_findings.md
-    ├── error_analysis.md
-    ├── reproducibility_review.md
-    ├── progress_presentation.pptx
+    ├── final_report.md
+    ├── validation_analysis.md
+    ├── Spaceship_Titanic_Space_Theme.pptx
     │
     └── figures/
         ├── target_distribution.png
@@ -89,7 +92,13 @@ The notebook uses Python 3, pandas, NumPy, Matplotlib and scikit-learn. Install 
 pip install -r requirements.txt
 ```
 
-`src/train_and_submit.py` mirrors the final Colab preprocessing and engineered-feature workflow. It uses training-split-only preprocessing, including median imputation and missing-value indicators, most-frequent categorical imputation, one-hot encoding, and `StandardScaler` for numeric features (including Logistic Regression). Transductive train+test metadata is used only to construct `GroupSize` and `SurnameCount`, without passenger targets.
+The reported script scores were reproduced with Python 3.13.9 and the exact package versions in `requirements.txt`. Run the standalone workflow from the repository root with:
+
+```bash
+python src/train_and_submit.py
+```
+
+By default, the script reads `data/train.csv` and `data/test.csv`. `src/train_and_submit.py` mirrors the final notebook preprocessing and engineered-feature workflow. It uses training-split-only preprocessing, including median imputation and missing-value indicators, most-frequent categorical imputation, one-hot encoding, and `StandardScaler` for numeric features. `SurnameCount` uses the last name token. Transductive train+test metadata is used only to construct `GroupSize` and `SurnameCount`, without passenger targets.
 
 ## Data and methods
 
@@ -113,19 +122,19 @@ For Logistic Regression, numerical variables were scaled within the preprocessin
 
 | Model | Validation accuracy |
 |---|---:|
-| Random Forest | **0.8045** |
-| Tuned Random Forest | 0.8028 |
-| Gradient Boosting | 0.7907 |
-| Logistic Regression | 0.7901 |
+| Random Forest | **0.8056** |
+| Tuned Random Forest | **0.8056** |
+| Gradient Boosting | 0.7890 |
+| Logistic Regression | 0.7878 |
 | Majority baseline | 0.5037 |
 
 These are local holdout validation results, **not Kaggle leaderboard scores**. The untuned Random Forest is the current working candidate because tuning did not improve the reported holdout score. See [`reports/model_comparison.csv`](reports/model_comparison.csv).
 
 ### Random Forest hyperparameter tuning
 
-The tuning workflow used `RandomizedSearchCV`, **3 shuffled stratified folds** (`cv=StratifiedKFold(n_splits=3, shuffle=True, random_state=42)`), accuracy scoring, 6 sampled candidates, and `random_state=42`. The search space was `n_estimators` [200, 300, 400], `max_depth` [None, 10, 16, 22], `min_samples_leaf` [1, 2, 3, 4], and `max_features` ["sqrt", 0.8]. The best parameters found were `n_estimators=400`, `max_depth=22`, `min_samples_leaf=3`, and `max_features="sqrt"`; best 3-fold CV accuracy was 0.8040. The tuned holdout accuracy was 0.8028, while the default Random Forest was 0.8045.
+The tuning workflow used `RandomizedSearchCV`, **3 shuffled stratified folds** (`cv=StratifiedKFold(n_splits=3, shuffle=True, random_state=42)`), accuracy scoring, 6 sampled candidates, and `random_state=42`. The search space was `n_estimators` [200, 300, 400], `max_depth` [None, 10, 16, 22], `min_samples_leaf` [1, 2, 3, 4], and `max_features` ["sqrt", 0.8]. The best parameters found were `n_estimators=400`, `max_depth=22`, `min_samples_leaf=2`, and `max_features="sqrt"`; best 3-fold CV accuracy was **0.8037**. The tuned holdout accuracy was **0.8056**, equal to the default Random Forest because the search selected the same parameters.
 
-The tuned RF underperformed the default RF on this single holdout split because the search selected by mean CV accuracy over the six-candidate/three-fold procedure rather than directly optimising the held-out partition. This is a 0.0017 accuracy difference (0.17 percentage points), not evidence that a randomized search is generally inferior.
+The tuned model ties the default RF on the fixed holdout: the selected parameters are identical to the default model. The CV estimate (0.8037) and holdout result (0.8056) differ because they evaluate different partitions.
 
 ## Controlled feature ablation 
 
@@ -133,10 +142,10 @@ A separate controlled ablation compared a fixed Random Forest (250 trees, `min_s
 
 | Feature set | Accuracy | Precision | Recall | F1 |
 |---|---:|---:|---:|---:|
-| Core predictors | 0.7872 | 0.7875 | 0.7911 | 0.7893 |
-| Core + engineered predictors | **0.8056** | 0.8172 | 0.7911 | 0.8039 |
+| Core predictors | 0.7872 | 0.7868 | 0.7922 | 0.7895 |
+| Core + engineered predictors | **0.8051** | 0.8163 | 0.7911 | 0.8035 |
 
-The engineered set improved holdout accuracy by **1.84 percentage points** in this controlled experiment. This is evidence of incremental value for the combined engineered feature block under this split/model, not proof that every engineered feature helps individually. Group-aware validation and feature-by-feature ablations remain planned. Full results are in [`reports/feature_ablation.csv`](reports/feature_ablation.csv).
+The engineered set improved holdout accuracy by **1.78 percentage points** in this controlled experiment. This is evidence of incremental value for the combined engineered feature block under this split/model, not proof that every engineered feature helps individually. Group-aware validation and feature-by-feature ablations remain planned. Full results are in [`reports/feature_ablation.csv`](reports/feature_ablation.csv).
 
 ### Exploratory Data Analysis Findings
 
@@ -152,7 +161,7 @@ Passengers with `CryoSleep=True` had a transportation rate of **81.7583%** (2,48
 
 **3. Age**
 
-The age distribution was examined for concentration, skewness and possible outliers. Age was also compared across transportation outcomes to assess whether passenger age provides predictive information.
+Transported rates by age band were: age ≤12, **69.9752%** (564/806); 13–18, **53.7299%** (569/1,059); 19–30, **46.8190%** (1,516/3,238); 31–50, **47.9432%** (1,282/2,674); and >50, **48.4396%** (357/737). Age was missing for 179 passengers, of whom 90 were transported (**50.2793%**). The youngest band had the highest observed rate; these are associations, not causal effects.
 
 **4. Spending variables**
 
@@ -162,7 +171,7 @@ The spending variables were examined for zero observations, skewness and extreme
 
 Cabin deck, cabin side, HomePlanet and Destination were explored to identify differences in transportation outcomes across passenger categories.
 
-HomePlanet transportation rates were Earth **42.3946%** (1,951/4,602), Europa **65.8846%** (1,404/2,131), Mars **52.3024%** (920/1,759), and missing **51.2438%** (103/201). Cabin deck rates were A 49.6094%, B 73.4275%, C 68.0054%, D 43.3054%, E 35.7306%, F 43.9785%, G 51.6217%, T 20.0000%, and missing 50.2513%. Cabin side rates were P 45.1260%, S 55.5037%, and missing 50.2513%.
+HomePlanet transportation rates were Earth **42.3946%** (1,951/4,602), Europa **65.8846%** (1,404/2,131), Mars **52.3024%** (920/1,759), and missing **51.2438%** (103/201). Cabin deck rates were A 49.6094%, B 73.4275%, C 68.0054%, D 43.3054%, E 35.7306%, F 43.9871%, G 51.6217%, T 20.0000%, and missing 50.2513%. **Deck T has only 5 passengers (1/5 transported), so its rate is highly uncertain and should not be over-interpreted.** Cabin side rates were P 45.1260%, S 55.5037%, and missing 50.2513%.
 
 The largest missing-value counts were `CryoSleep` 217 (2.4963%), `ShoppingMall` 208 (2.3927%), `VIP` 203 (2.3352%), `HomePlanet` 201 (2.3122%), `Name` 200 (2.3007%), `Cabin` 199 (2.2892%), `VRDeck` 188 (2.1627%), `FoodCourt` 183 (2.1051%), `Spa` 183 (2.1051%), `Destination` 182 (2.0936%), `RoomService` 181 (2.0821%), and `Age` 179 (2.0591%).
 
@@ -180,10 +189,10 @@ Models were evaluated using a stratified 80/20 holdout split with `random_state=
 | Model | Validation Accuracy |
 |---|---:|
 | Majority Class Baseline | 0.5037 |
-| Logistic Regression | 0.7901 |
-| Random Forest | 0.8045 |
-| Tuned Random Forest | 0.8028 |
-| Gradient Boosting | 0.7907 |
+| Logistic Regression | 0.7878 |
+| Random Forest | 0.8056 |
+| Tuned Random Forest | 0.8056 |
+| Gradient Boosting | 0.7890 |
 
 The untuned Random Forest achieved the strongest result among these reported holdout experiments.
 
@@ -192,15 +201,15 @@ The untuned Random Forest achieved the strongest result among these reported hol
 The feature-ablation experiment compared the core feature set with an expanded feature set containing engineered predictors.
 
 - Core features accuracy: 0.7872
-- Expanded features accuracy: 0.8056
-- Improvement: approximately 1.84 percentage points
+- Expanded features accuracy: 0.8051
+- Improvement: approximately 1.78 percentage points
 
 ## Project Files and Documentation
 
 ### Analysis Notebooks
 
 - [Main Spaceship Titanic Analysis](notebooks/spaceship_titanic_analysis.ipynb) – Dataset exploration, preprocessing, feature engineering, model training and evaluation.
-- [Feature Ablation Analysis](notebooks/spaceship_titanic_feature_ablation.ipynb) – Comparison of core and engineered feature sets using a consistent validation approach.
+- [Feature Ablation Analysis](notebooks/spaceship_titanic_feature_ablation-2.ipynb) – Comparison of core and engineered feature sets using a consistent validation approach.
 
 ### Source Code
 
@@ -210,15 +219,18 @@ The feature-ablation experiment compared the core feature set with an expanded f
 ### Reports and Results
 
 - [`reports/intermediate_status_report.md`](reports/intermediate_status_report.md) – Project progress, results and team contributions.
+- [`reports/final_report.md`](reports/final_report.md) – Final project methods, results and limitations.
+- [`reports/validation_analysis.md`](reports/validation_analysis.md) – Holdout evaluation and planned robustness checks.
 - [`reports/data_dictionary.md`](reports/data_dictionary.md) – Dataset variables and missing-value documentation.
 - [`reports/model_comparison.csv`](reports/model_comparison.csv) – Model evaluation results.
 - [`reports/feature_ablation.csv`](reports/feature_ablation.csv) – Feature-ablation results.
 - [`reports/kaggle_submission_log.csv`](reports/kaggle_submission_log.csv) – Kaggle submission record.
-- [`reports/progress_presentation.pptx`](reports/progress_presentation.pptx) – Project presentation.
+- [`reports/Spaceship_Titanic_Space_Theme.pptx`](reports/Spaceship_Titanic_Space_Theme.pptx) – Project presentation.
+- [`reproducibility_review.md`](reproducibility_review.md) – Reproducibility audit.
 
 ### Kaggle Submission
 
-A valid submission containing 4,277 predictions was successfully uploaded to the Kaggle Spaceship Titanic competition.
+A historical submission containing 4,277 predictions was recorded as submitted to the Kaggle Spaceship Titanic competition. The current local `submission.csv` was regenerated after that upload; the repository does not establish that it is byte-for-byte the uploaded artifact.
 
 - Kaggle public leaderboard score: **0.79611**
 - Submission file: `submission.csv`
@@ -229,13 +241,23 @@ See `reports/` for the detailed experiment results, submission record, and proje
 
 ### Validation and Kaggle Leaderboard Comparison
 
-The selected Random Forest model achieved a local validation accuracy of 0.8045, while the Kaggle public leaderboard score was 0.79611.
+The selected Random Forest model achieved a local validation accuracy of 0.8056, while the Kaggle public leaderboard score was 0.79611.
 
-The difference was approximately 0.00839, or 0.84 percentage points.
+The difference was approximately 0.00949, or 0.95 percentage points.
 
 Several factors may explain this difference. First, the local validation result was obtained from a single holdout partition and may be affected by sampling variation. Second, the public leaderboard evaluates predictions on a subset of the competition test data, which may differ in composition from the local validation sample. Third, passenger-group and family-related features may behave differently across data partitions.
 
 The difference highlights the importance of evaluating model stability through repeated and group-aware validation rather than relying exclusively on one holdout accuracy score.
+
+## Presentation plan
+
+The planned talk is 18 minutes, followed by questions. Each member presents their assigned section.
+
+| Presenter | Slides | Time | Focus |
+|---|---:|---:|---|
+| Eugine | 1–5 | 8 minutes | Problem, data/EDA, data quality and feature ablation |
+| Adedamola | 6–10 | 10 minutes | Model evaluation, Kaggle submission, limitations, sources and conclusion |
+| **Total** | **1–10** | **18 minutes** | |
 
 ## Academic Integrity, External Resources and Limitations
 

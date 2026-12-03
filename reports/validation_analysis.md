@@ -1,31 +1,27 @@
 # Validation Analysis
 
-## 1. Original validation approach
+## Primary comparison
 
-The initial model evaluation used a stratified 80/20 train-validation split with random state 42. Stratification preserved the approximate target-class distribution in both partitions.
+All models use the same stratified 80/20 holdout split with `random_state=42` and accuracy scoring. Each estimator is wrapped in a scikit-learn pipeline, so imputers, missingness indicators, scaling and one-hot encoding are fitted on the corresponding training partition and applied to validation data. The RandomizedSearchCV pipeline refits its preprocessing within each of its three stratified folds.
 
-All preprocessing transformations were fitted using training data only and subsequently applied to the validation data.
+The following holdout values were reproduced by `python src/train_and_submit.py` using Python 3.13.9 and the pinned dependency versions in `requirements.txt`.
 
-## 2. Repeated stratified cross-validation
+| Model | Holdout accuracy |
+|---|---:|
+| Random Forest | **0.8056** |
+| Tuned Random Forest | **0.8056** |
+| Gradient Boosting | 0.7890 |
+| Logistic Regression | 0.7878 |
+| Majority baseline | 0.5037 |
 
-Repeated stratified cross-validation was conducted to examine whether model performance was stable across different data partitions.
+The tuned Random Forest selected the same settings as the comparison Random Forest (`n_estimators=400`, `max_depth=22`, `min_samples_leaf=2`, `max_features="sqrt"`), so the holdout scores tie. See the [README](../README.md) for the full search space.
 
-The analysis reports mean accuracy and standard deviation across the validation folds.
+The primary analysis notebook also contains one shuffled five-fold stratified check. It is not a repeated-CV experiment and is not included in the holdout table above.
 
-## 3. Group-aware validation
+## Planned Next Steps
 
-Group-aware cross-validation was conducted to investigate whether passenger-related features resulted in overly optimistic performance when related passengers appeared in both training and validation partitions.
+- Run repeated stratified cross-validation and report the fold mean and standard deviation.
+- Run group-aware validation with passenger groups kept intact to assess generalization to unseen groups.
+- Compare these robustness results with the random passenger-level holdout; do not describe the planned checks as completed until results are recorded.
 
-Passenger groups were kept together during splitting.
-
-## 4. Results and interpretation
-
-[Insert the actual validation results here.]
-
-Discuss whether group-aware validation produced lower or more variable performance and what this indicates about generalisation.
-
-## 5. Limitations
-
-The different validation approaches represent different prediction scenarios. The random stratified split evaluates performance under a random passenger-level split, whereas group-aware validation evaluates generalisation to unseen passenger groups.
-
-The results should therefore be interpreted in relation to the competition's prediction setting rather than assuming one validation approach is universally superior.
+These are planned analyses. No group-aware validation results are claimed in this report.

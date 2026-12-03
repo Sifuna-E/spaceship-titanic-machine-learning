@@ -1,8 +1,8 @@
 # Intermediate Status Report — Spaceship Titanic
 
-**Report date:** Friday, 13 November 2026  
+**Updated:** 3 December 2026
 **Checkpoint target:** Friday, 13 November 2026  
-**Project status:** Substantial initial workflow complete; validation robustness, team contribution evidence and final reproducibility checks remain in progress.  
+**Project status:** Main holdout workflow and documentation reconciled; repeated and group-aware robustness checks remain planned.
 **Competition:** Kaggle Spaceship Titanic  
 **Target / metric:** `Transported` / accuracy
 
@@ -35,35 +35,37 @@ Exact EDA findings:
 - Top missing counts: `CryoSleep` 217 (2.4963%), `ShoppingMall` 208 (2.3927%), `VIP` 203 (2.3352%), `HomePlanet` 201 (2.3122%), `Name` 200 (2.3007%), `Cabin` 199 (2.2892%), `VRDeck` 188 (2.1627%), `FoodCourt` 183 (2.1051%), `Spa` 183 (2.1051%), `Destination` 182 (2.0936%), `RoomService` 181 (2.0821%), `Age` 179 (2.0591%).
 - Spending skewness (non-missing / zero-filled): `RoomService` 6.333014 / 6.397766, `FoodCourt` 7.102228 / 7.177515, `ShoppingMall` 12.627562 / 12.763842, `Spa` 7.636020 / 7.716450, `VRDeck` 7.819732 / 7.904554. Zero proportions: 66.2372%, 64.8683%, 66.6628%, 63.3498%, 65.3744%.
 - HomePlanet rates: Earth 42.3946%, Europa 65.8846%, Mars 52.3024%, missing 51.2438%.
-- Cabin deck rates: A 49.6094%, B 73.4275%, C 68.0054%, D 43.3054%, E 35.7306%, F 43.9785%, G 51.6217%, T 20.0000%, missing 50.2513%.
+- Cabin deck rates: A 49.6094%, B 73.4275%, C 68.0054%, D 43.3054%, E 35.7306%, F 43.9871%, G 51.6217%, T 20.0000%, missing 50.2513%.
 - Cabin side rates: P 45.1260%, S 55.5037%, missing 50.2513%.
+- Age-band rates (intervals `(-inf,12]`, `(12,18]`, `(18,30]`, `(30,50]`, `(50,inf)`): age ≤12, 564/806 (**69.9752%**); 13–18, 569/1,059 (**53.7299%**); 19–30, 1,516/3,238 (**46.8190%**); 31–50, 1,282/2,674 (**47.9432%**); >50, 357/737 (**48.4396%**); missing age, 90/179 (**50.2793%**).
+- Cabin Deck T has **n=5** passengers (1 transported, **20.0000%**); this small denominator makes the rate highly uncertain.
 
 ### Hyperparameter tuning
 
-The tuned Random Forest used `RandomizedSearchCV`, **3 shuffled stratified CV folds**, and accuracy scoring, with 6 randomly sampled candidates. The search space was `n_estimators` [200, 300, 400], `max_depth` [None, 10, 16, 22], `min_samples_leaf` [1, 2, 3, 4], and `max_features` ["sqrt", 0.8]. The search found `n_estimators=400`, `max_depth=22`, `min_samples_leaf=3`, and `max_features="sqrt"`; the best 3-fold CV accuracy was **0.8040**, while the tuned holdout accuracy was **0.8028**.
+The tuned Random Forest used `RandomizedSearchCV`, **3 shuffled stratified CV folds**, and accuracy scoring, with 6 randomly sampled candidates and `random_state=42`. The search space was `n_estimators` [200, 300, 400], `max_depth` [None, 10, 16, 22], `min_samples_leaf` [1, 2, 3, 4], and `max_features` ["sqrt", 0.8]. It selected `n_estimators=400`, `max_depth=22`, `min_samples_leaf=2`, and `max_features="sqrt"`; best CV accuracy was **0.8037** and tuned holdout accuracy was **0.8056**.
 
-The tuned result was 0.0017 accuracy points below the default Random Forest's **0.8045** on this single holdout split. It reflects sampling variation: CV selected the candidate with the strongest mean across three shuffled folds, while the selected holdout was a separate partition and therefore did not necessarily favour that candidate.
+The tuned and default Random Forests tie at **0.8056** on the holdout because the search selected the same hyperparameters as the default. The CV estimate and holdout score are from different partitions.
 
 | Model | Holdout validation accuracy |
 |---|---:|
-| Random Forest | **0.8045** |
-| Tuned Random Forest | 0.8028 |
-| Gradient Boosting | 0.7907 |
-| Logistic Regression | 0.7901 |
+| Random Forest | **0.8056** |
+| Tuned Random Forest | **0.8056** |
+| Gradient Boosting | 0.7890 |
+| Logistic Regression | 0.7878 |
 | Majority baseline | 0.5037 |
 
-Random Forest is the current working candidate. The tuned Random Forest did not improve the reported holdout accuracy. These values are local validation scores, not Kaggle leaderboard scores. The generated `submission.csv` contains 4,277 predictions and has been uploaded to Kaggle.
+Random Forest is the current working candidate; the tuned search selected the same parameters and ties on the holdout. These values are local validation scores, not Kaggle leaderboard scores. A historical 4,277-prediction submission is logged as uploaded; the current local `submission.csv` was regenerated later and is not asserted to be the exact uploaded artifact.
 
 ## 5. Controlled feature ablation — completed 12 November 2026
 
-A controlled experiment was run using one fixed stratified 80/20 split (`random_state=42`), the same preprocessing, and the same Random Forest settings (250 trees, `min_samples_leaf=2`, `max_features='sqrt'`, `random_state=42`) for both feature sets.
+A controlled experiment was run using one fixed stratified 80/20 split (`random_state=42`), the same preprocessing, and the same Random Forest settings (250 trees, `min_samples_leaf=2`, `max_features='sqrt'`, `random_state=42`) for both feature sets. The ablation uses the last token of `Name` for surname frequency.
 
 | Feature set | Accuracy | Precision | Recall | F1 |
 |---|---:|---:|---:|---:|
-| Core predictors | 0.7872 | 0.7875 | 0.7911 | 0.7893 |
-| Core + engineered predictors | **0.8056** | 0.8172 | 0.7911 | 0.8039 |
+| Core predictors | 0.7872 | 0.7868 | 0.7922 | 0.7895 |
+| Core + engineered predictors | **0.8051** | 0.8163 | 0.7911 | 0.8035 |
 
-The expanded feature block improved accuracy by **0.0184 (1.84 percentage points)** on this holdout. The core set comprises the non-identifier original predictors (HomePlanet, CryoSleep, Destination, Age, VIP and the five spend variables). The expanded set adds cabin deck/number/side, passenger sequence and group size, age band, surname frequency, total/log spending, observed spend-field count and any/no-spend indicators. Raw `PassengerId`, `Name` and raw high-cardinality `Cabin` are not directly used.
+The expanded feature block improved accuracy by **0.0178 (1.78 percentage points)** on this holdout. The core set comprises the non-identifier original predictors (HomePlanet, CryoSleep, Destination, Age, VIP and the five spend variables). The expanded set adds cabin deck/number/side, passenger sequence and group size, age band, surname frequency, total/log spending, observed spend-field count and any/no-spend indicators. Raw `PassengerId`, `Name` and raw high-cardinality `Cabin` are not directly used.
 
 Interpretation is deliberately limited: the experiment supports the combined engineered block on this split and model; it does not isolate the contribution of each individual feature and does not establish robustness across folds. Group size and surname frequency are calculated from train+test passenger metadata without target labels (target-free transductive construction). This choice is disclosed and must be checked using group-aware validation.
 
@@ -84,19 +86,29 @@ The public leaderboard score is reported separately from the local validation ac
 |---|---|---|
 | Competition objective, target and metric | Complete | README and notebook |
 | Data loading, dimensions, types and target distribution | Complete | Notebook and data dictionary |
-| EDA and figures | Initial EDA complete | Four figures committed; expand written interpretation if required |
+| EDA and figures | Complete | Four figures committed; exact rates and descriptive interpretations are documented in the README and EDA findings |
 | Missing-value counts and treatment | Complete for train and test | Data dictionary |
 | Anomaly counts and decisions | Complete for specified integrity/IQR checks | Data dictionary |
-| Encoding, imputation and scaling | Implemented | Notebook; verify reproducibility |
+| Encoding, imputation and scaling | Complete | Script and primary notebook were rerun; preprocessing is fitted within training partitions |
 | Feature engineering and impact | Combined-block ablation complete | `feature_ablation.csv`; feature-by-feature ablation remains |
 | Baseline and three model families | Complete | Latest model comparison |
-| Hyperparameter tuning | Initial search complete | Tuned RF did not beat working RF; avoid unsupported tuning claims |
+| Hyperparameter tuning | Complete | RandomizedSearchCV selected the default RF settings; tuned and default models tie on holdout |
 | Validation and leakage controls | Partially complete | Stratified holdout; group-aware robustness still required |
 | Same-protocol comparison table | Complete for latest reported comparison | `model_comparison.csv` |
 | Final model / leaderboard comparison | Completed | Kaggle successful submission |
 | GitHub README and notebook | Complete at current stage | Repository links and committed notebook |
 | Both members' contribution evidence | Complete | Adedamola invited; acceptance and substantive commits verified |
-| Intermediate report and short progress slides | Prepared | This report and `progress_presentation.pptx` |
+| Intermediate report and short progress slides | Prepared | This report and `Spaceship_Titanic_Space_Theme.pptx` |
+
+### Presentation plan
+
+The planned talk is 18 minutes, followed by questions. Each member presents their assigned section.
+
+| Presenter | Slides | Time | Focus |
+|---|---:|---:|---|
+| Eugine | 1–5 | 8 minutes | Problem, data/EDA, data quality and feature ablation |
+| Adedamola | 6–10 | 10 minutes | Model evaluation, Kaggle submission, limitations, sources and conclusion |
+| **Total** | **1–10** | **18 minutes** | |
 
 ## 7. Team contributions
 
@@ -119,13 +131,13 @@ The public leaderboard score is reported separately from the local validation ac
 Both members contributed to the development and documentation of the project. Individual contributions are also reflected in the GitHub commit history.
 
 
-## 9. Limitations and risks
+## 8. Limitations and risks
 
 - The headline model comparison is based on one holdout split; cross-validation and group-aware validation are outstanding.
 - The controlled ablation uses a fixed model/split and tests the engineered block jointly, not individual feature contributions.
 - Group/surname counts use unlabeled train+test metadata; their value and robustness need group-aware evaluation.
-- The notebook's latest model results and the older standalone script are not yet fully reconciled; the notebook is the primary execution record.
+- The standalone script and primary notebook were rerun with the same engineered features and their holdout model scores match; package versions are pinned for reproducibility.
 
-## 10. Checkpoint conclusion
+## 9. Conclusion
 
-The project has progressed beyond initial setup: data audit, EDA, missingness treatment, baseline, three model families, initial tuning, a controlled combined-feature ablation, prediction-file generation, repository notebook and checkpoint documentation are available. The work is on a credible path to the intermediate checkpoint.
+The project includes a data audit, interpreted EDA, missingness treatment, a baseline, three model families, RandomizedSearchCV tuning, a controlled feature ablation, a valid prediction file, and documented validation and presentation plans. Repeated and group-aware validation remain future robustness checks rather than completed experiments.

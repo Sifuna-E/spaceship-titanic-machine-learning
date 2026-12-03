@@ -15,31 +15,31 @@ def build_features(df, group_counts, surname_counts):
     x = df.copy()
     parts = x["PassengerId"].str.split("_", expand=True)
     x["GroupSize"] = parts[0].map(group_counts)
-    cabin = x["Cabin"].fillna("").str.split("/", expand=True)
-    x["CabinDeck"] = cabin[0].replace("", np.nan)
+    cabin = x["Cabin"].str.split("/", expand=True)
+    x["CabinDeck"] = cabin[0]
     x["CabinNumber"] = pd.to_numeric(cabin[1], errors="coerce")
-    x["CabinSide"] = cabin[2].replace("", np.nan)
+    x["CabinSide"] = cabin[2]
     spend = ["RoomService","FoodCourt","ShoppingMall","Spa","VRDeck"]
-    x["TotalSpend"] = x[spend].sum(axis=1, min_count=1).fillna(0)
+    x["TotalSpend"] = x[spend].sum(axis=1, min_count=1)
+    x["LogTotalSpend"] = np.log1p(x["TotalSpend"])
     x["AnySpend"] = (x["TotalSpend"] > 0).astype(int)
     x["NoSpend"] = (x["TotalSpend"] == 0).astype(int)
-    x["LogTotalSpend"] = np.log1p(x["TotalSpend"])
-    x["AgeGroup"] = pd.cut(x["Age"], [0,12,18,30,50,100],
-        labels=["Child","Teenager","Young Adult","Adult","Senior"]).astype("object")
-    surname = x["Name"].fillna("").str.split().str[0].replace("", np.nan)
+    x["AgeGroup"] = pd.cut(x["Age"], [-np.inf,12,18,30,50,np.inf],
+        labels=["Child","Teen","YoungAdult","Adult","Senior"]).astype("object")
+    surname = x["Name"].fillna("").str.split().str[-1].replace("", np.nan)
     x["SurnameCount"] = surname.map(surname_counts)
     return x.drop(columns=["PassengerId","Cabin","Name","Transported"], errors="ignore")
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--train", default="Data/train.csv")
-    ap.add_argument("--test", default="Data/test.csv")
+    ap.add_argument("--train", default="data/train.csv")
+    ap.add_argument("--test", default="data/test.csv")
     ap.add_argument("--output", default="submission.csv")
     args = ap.parse_args()
     train, test = pd.read_csv(args.train), pd.read_csv(args.test)
     combined = pd.concat([train.drop(columns="Transported"), test], ignore_index=True)
     group_counts = combined["PassengerId"].str.split("_").str[0].value_counts()
-    surname_counts = combined["Name"].fillna("").str.split().str[0].replace("",np.nan).value_counts()
+    surname_counts = combined["Name"].fillna("").str.split().str[-1].replace("",np.nan).value_counts()
     X = build_features(train, group_counts, surname_counts)
     X_test = build_features(test, group_counts, surname_counts)
     y = train["Transported"].astype(int)

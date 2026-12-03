@@ -35,7 +35,7 @@ The test set is a set of data without the label variable and is used to make pre
 - Ensure that the notebook doesn't use local paths that are not accessible.
 - Make sure that the target variable is not included in the predictions of the competition test.
 
-**Review outcome:** Dimension of the datasets is documented. After clean-session execution, it is important to have independent verification of the complete data-loading procedure.
+**Review outcome:** The repository uses `data/train.csv` (8,693 rows, 14 columns) and `data/test.csv` (4,277 rows, 13 columns). The standalone script loads these paths by default and writes predictions with `PassengerId` and `Transported`; its current output is not claimed to be the historical Kaggle-uploaded artifact.
 
 **3. Repository Organisation**
 
@@ -69,19 +69,19 @@ The following will be checked:
 
 6. No unnecessary duplicate reports stored in the repository.
 
-**Documented outcome of review:** Repository structure. The final verification of consistency between all the file references and the actual contents of the repository is required.
+**Documented outcome of review:** The README and reports refer to the current source, notebook, data and presentation filenames. The project keeps the primary analysis and ablation workflows in the notebooks directory.
 
-The notebook needs to be executed and reproducible.The notebook should be capable of being executed and reproduced.
+The notebook should be capable of being executed and reproduced.
 
 **4. The Jupyter notebooks are mainly executed in Google Colab.**
 
-The following principal analytical notebooks are:
+The principal analytical notebooks are:
 
-1. spaceship_titanic_analysis.ipynb
+1. `notebooks/spaceship_titanic_analysis.ipynb`
 
-2. spaceship_titanic_feature_ablation.ipynb
+2. `notebooks/spaceship_titanic_feature_ablation-2.ipynb`
 
-3. adedamola_additional_model_experiment.ipynb
+Both notebooks were executed successfully; the primary notebook's holdout scores match `src/train_and_submit.py`, and the ablation notebook's results match `reports/feature_ablation.csv`.
 
 **Review procedure**
 
@@ -107,7 +107,7 @@ The following should be checked:
 
 The notebook should also provide details on how to get these datasets and load them in a new Colab session.
 
-**Review outcome:** Execution status of each notebook should be reviewed. A notebook is not considered to be reproducible until it is fully executed and successful from a new session.
+**Review outcome:** Both committed notebooks have saved, successful execution outputs. Their local dataset-loading instructions and dependencies are documented in the README and `requirements.txt`.
 
 **5. Software Dependencies**
 
@@ -123,7 +123,7 @@ Python is used for the project, along with the scikit-learn machine-learning eco
 
 The requirements.txt file should be checked to ensure that the packages are included that are used by the notebooks and scripts. The dependency list should be checked with the list of actual imports in the project. It is also important to check that the notebook is compatible with the versions of the packages mentioned, including the arguments given to the libraries that may vary between different library versions.
 
-**Review outcome:** Dependency file needs to be checked in the project imports and worked successfully.
+**Review outcome:** The pinned `requirements.txt` environment was used for the successful script and notebook runs.
 
 **6. Data Pre-processing and Missing Value Treatment**
 
@@ -139,13 +139,13 @@ The review should establish:
 
 The data leakage can be mitigated by using a scikit-learn Pipeline or similar controlled procedure.
 
-Review outcome: Preprocessing code should be independently reviewed for consistency with documentation of missing values.
+Review outcome: The script and notebooks use train-only fitted preprocessing pipelines; the validation rows are transformed using the transformers fitted on the training partition.
 
 The preprocessing fitted on the training data is applied to the validation data.
 
 A scikit-learn Pipeline or other controlled procedure helps to prevent data leakage.
 
-Review outcome: Preprocessing code to be checked independently with respect to documentation of missing values.
+Review outcome: Numeric and categorical imputers, one-hot encoding, and the Logistic Regression scaler are included in the model pipelines, preventing validation data from fitting preprocessing transformers.
 
 The performance of the model is validated and evaluated.
 
@@ -163,23 +163,23 @@ Majority Baseline
 
 Logistic Regression
 
-0.7901
+0.7878
 
 Gradient Boosting
 
-0.7907
+0.7890
 
 Random Forest
 
-0.8045
+0.8056
 
 Tuned Random Forest
 
-0.8028
+0.8056
 
-Among these previously reported models, the best accuracy was obtained by the Random Forest model.
+The default and tuned Random Forest tie for the best holdout accuracy. The tuned search selected parameters identical to the default model.
 
-The review should confirm that:
+The model comparison uses the same fixed stratified holdout and competition accuracy metric for each model. `src/train_and_submit.py` reproduces the following results:
 
 The same validation observations are used for all models.
 
@@ -193,9 +193,9 @@ The results reported match the ones in the notebook.
 
 Model tuning is not a license to uncontrolably repeat experiments using validation results.
 
-The added HistGradientBoosting should be checked and documented individually.
+Gradient Boosting is the third model family in the comparison; no separate HistGradientBoosting experiment is claimed.
 
-Review outcome: Existing model scores are documented. There needs to be independent documentation of outputs from committed notebooks.
+Review outcome: The primary notebook outputs and standalone script agree on the reported model scores.
 
 To use Feature Engineering and Feature Ablation techniques.To apply feature engineering and feature ablation techniques.
 
@@ -219,7 +219,7 @@ The results are shown in a comparison table.
 
 Measured validation results are used to make conclusions.
 
-Review outcome: The feature-ablation notebook should be checked with the results table to verify that the results reflect the experiment.
+Review outcome: The ablation notebook and `reports/feature_ablation.csv` report the same fixed-split comparison: accuracy 0.7872 for core predictors and 0.8051 for the expanded engineered feature set. This comparison does not isolate individual feature contributions.
 
 10. Additional Resources
 
@@ -243,7 +243,7 @@ There are separate submission scores and model validation accuracy.
 
 The Kaggle public leaderboard score is based on the hidden evaluation labels of the competition. It is not to be confused with the hold-out validation score that is generated internally.
 
-Outcome reviewed: Good submission and public score reported. Submission record and csv structure should be kept as an evidence.
+Outcome reviewed: The historical public leaderboard score is 0.79611. It is separate from the current local holdout result; the regenerated local `submission.csv` is not asserted to be the exact uploaded artifact.
 
 The ability to visualize and provide supporting documentation.
 
@@ -293,15 +293,15 @@ Have clear record of what each team member did on GitHub in commits.
 
 12. Conclusion
 
-The project has successfully created a significant machine learning pipeline involving exploratory data analysis, data pre-processing, model building, model validation, feature ablation experiments and winning submission to the Kaggle.
+The project has an end-to-end machine-learning workflow covering exploratory data analysis, preprocessing, model comparison, holdout validation, and feature ablation.
 
-Initial evidence of model performance is provided by the previously published validation accuracy of 0.8045 (Random Forest) and the score on Kaggle public leaderboard of 0.79611.
+The current standalone script reproduces the primary holdout model table: Random Forest 0.8056, tuned Random Forest 0.8056, Gradient Boosting 0.7890, Logistic Regression 0.7878, and Majority Baseline 0.5037. The historical Kaggle public leaderboard score of 0.79611 is a separate evaluation.
 
-The reproducibility review emphasizes the need to confirm that the full execution process is followed, software requirements carefully stated, loading instructions for datasets provided, and that software and supporting documentation are consistent.
+The script, notebooks and supporting documentation now report consistent model results and use the repository's lowercase dataset paths. Repeated and group-aware validation remain planned robustness checks.
 
-Project transparency, reliability and maintainability will be enhanced by completing these checks.
+The documented limitations distinguish the local holdout, cross-validation estimate, feature-ablation experiment, and historical Kaggle score.
 
-The rest of the work is to address any problems found with the successful reproduction of the project, update any supporting documentation and make sure that the project can be replicated and understood by the course instructor.
+The README provides the execution instructions, dependency versions, data access guidance and presentation plan needed to reproduce and explain the project.
 
 Prepared by: Adedamola
 Project: Spaceship Titanic Machine Learning Competition
