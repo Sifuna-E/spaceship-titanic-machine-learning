@@ -92,7 +92,7 @@ A valid submission containing 4,277 passenger predictions was successfully uploa
 
 - Submission file: `submission.csv`
 - Number of predictions: 4,277
-- Kaggle public leaderboard score: **0.79611**
+- Kaggle public leaderboard score: **0.80149**
 - Submission status: Successfully submitted
 
 The historical public leaderboard score is separate from the current group-disjoint holdout and grouped-CV results. The regenerated local `submission.csv` uses the model selected by grouped-CV mean and is not asserted to be the uploaded artifact.
