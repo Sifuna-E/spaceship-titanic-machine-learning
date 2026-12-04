@@ -1,7 +1,7 @@
-<img width="948" height="404" alt="image" src="https://github.com/user-attachments/assets/f473315d-5655-4aaa-bef6-e7e122ac42a6" /><img width="948" height="404" alt="image" src="https://github.com/user-attachments/assets/cc6279d2-5e79-4b8b-8197-f6735fa59ed1" /># Spaceship Titanic — Data Analytics and Machine Learning
+Spaceship Titanic — Data Analytics and Machine Learning
 
 **Course project | Kaggle binary-classification competition**  
-**Audit/update date:** 3 December 2026
+**Audit/update date:** 4 December 2026
 
 ## Project overview
 
@@ -256,7 +256,7 @@ The committed `submission.csv` file (4,277 test predictions) is the exact file u
 
 ### Validation and Kaggle Leaderboard Comparison
 
-The final **Tuned Gradient Boosting** model achieved a **0.8112 ± 0.0127** 5-fold grouped-CV mean, **0.7720** on the single group-disjoint holdout fold, and **0.80149** on the Kaggle public leaderboard (improving by **+0.00538** over the earlier `0.79611` Random Forest checkpoint). The public leaderboard score (`0.80149`) The public leaderboard score (`0.80149`) sits between the single group-disjoint holdout (`0.7720`) and the 5-fold grouped-CV mean (`0.8112 ± 0.0127`). This spread is expected: the CV mean reflects mild selection optimism from choosing the best of 25 randomized search candidates, while the single 1,697-row holdout reflects group-level partition variance.
+The final **Tuned Gradient Boosting** model achieved a **0.8112 ± 0.0127** 5-fold grouped-CV mean, **0.7720** on the single group-disjoint holdout fold, and **0.80149** on the Kaggle public leaderboard (improving by **+0.00538** over the earlier `0.79611` Random Forest checkpoint).The public leaderboard score (`0.80149`) sits between the single group-disjoint holdout (`0.7720`) and the 5-fold grouped-CV mean (`0.8112 ± 0.0127`). This spread is expected: the CV mean reflects mild selection optimism from choosing the best of 25 randomized search candidates, while the single 1,697-row holdout reflects group-level partition variance.
 
 
 ## Academic Integrity, External Resources and Limitations
