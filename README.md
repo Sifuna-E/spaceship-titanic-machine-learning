@@ -273,6 +273,16 @@ Official resources consulted, including:
 
 These are references to the competition and software documentation.
 
+## Presentation plan
+
+The planned talk is 18 minutes, followed by questions. Each member presents their assigned section.
+
+| Presenter | Slides | Time | Focus |
+|---|---:|---:|---|
+| Eugine | 1–7 | 8 minutes | Problem, data/EDA, data quality and feature ablation |
+| Adedamola | 8–14 | 8 minutes | Model evaluation, Kaggle submission, limitations, sources and conclusion |
+| **Total** | **1–10** | **18 minutes** | |
+
 ### Limitations
 
 - The public leaderboard score reflects only the evaluated Kaggle public test subset and may not represent final private leaderboard performance.
